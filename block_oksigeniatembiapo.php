@@ -80,6 +80,15 @@ class block_oksigeniatembiapo extends block_base {
             // Without it the panel is the same, in one weight.
             $version = ['v' => (string) get_config('block_oksigeniatembiapo', 'version')];
             $this->page->requires->js(new \moodle_url('/blocks/oksigeniatembiapo/js/tembiapo.js', $version));
+            // «Sugerencias», of the common kit: an idea, something that does not work, or what is not understood.
+            $suggest = \block_oksigeniatembiapo\local\proposals::button(
+                'block_oksigeniatembiapo',
+                (string) $this->title,
+                'tbp-suggest'
+            );
+            if ($suggest !== '') {
+                $this->content->footer = \html_writer::div($suggest, 'tbp-foot');
+            }
         }
         return $this->content;
     }

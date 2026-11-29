@@ -254,7 +254,8 @@ final class silent_test extends \advanced_testcase {
     public function test_privacy(): void {
         $this->resetAfterTest();
         $person = (int) $this->getDataGenerator()->create_user()->id;
-        $this->assertCount(1, provider::get_metadata(new collection('block_oksigeniatembiapo'))->get_collection());
+        // The doors, a preference; and the suggestions: three tables and what goes to Oksigenia.
+        $this->assertCount(5, provider::get_metadata(new collection('block_oksigeniatembiapo'))->get_collection());
         board::ask($person, [], ['local_canteen' => $this->answering('Comedor')]);
         set_user_preference('something_else', 'x', $person);
         provider::export_user_preferences($person);

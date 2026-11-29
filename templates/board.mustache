@@ -71,7 +71,7 @@
 }}
 <div class="tbp tbp-{{layout}}">
     {{#hasalerts}}
-    <section class="tbp-zone tbp-todo" aria-labelledby="tbp-{{uniqid}}-todo" style="--tbp-tag: {{tagwidth}}rem">
+    <section class="tbp-zone tbp-todo" data-oks-anchor="work.todo" aria-labelledby="tbp-{{uniqid}}-todo" style="--tbp-tag: {{tagwidth}}rem">
         <h4 class="tbp-heading" id="tbp-{{uniqid}}-todo">{{#str}}alerts, block_oksigeniatembiapo{{/str}}</h4>
         <ul class="tbp-todo-list">
             {{#shown}}
@@ -90,11 +90,11 @@
         {{/hasmore}}
     </section>
     {{/hasalerts}}
-    <section class="tbp-zone tbp-services" aria-labelledby="tbp-{{uniqid}}-services">
+    <section class="tbp-zone tbp-services" data-oks-anchor="work.services" aria-labelledby="tbp-{{uniqid}}-services">
         <h4 class="tbp-heading{{^hasalerts}} tbp-sr{{/hasalerts}}" id="tbp-{{uniqid}}-services">{{#str}}doors, block_oksigeniatembiapo{{/str}}</h4>
         <ul class="tbp-doors tbp-cols-{{cols}}">
             {{#doors}}
-            <li class="tbp-door{{#urgent}} is-urgent{{/urgent}}{{#silent}} is-silent{{/silent}}">{{> block_oksigeniatembiapo/door }}</li>
+            <li class="tbp-door{{#urgent}} is-urgent{{/urgent}}{{#silent}} is-silent{{/silent}}" data-oks-anchor="work.{{#silent}}silent{{/silent}}{{^silent}}door{{/silent}}">{{> block_oksigeniatembiapo/door }}</li>
             {{/doors}}
         </ul>
     </section>

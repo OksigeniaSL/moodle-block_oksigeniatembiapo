@@ -830,3 +830,9 @@
     grid-column: 1 / -1;
     order: -1;
 }
+
+/* «Sugerencias», at the foot of the panel, on the right. */
+.block_oksigeniatembiapo .tbp-foot {
+    display: flex;
+    justify-content: flex-end;
+}

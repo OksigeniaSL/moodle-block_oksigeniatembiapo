@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- «Sugerencias» at the foot of the panel, the piece of the common kit: an idea or something that does not work, marked on
+  a picture of the page, goes to whoever gathers them on the site, with the answer back to who proposed it and, for what
+  belongs to the tool, «Pasar a Oksigenia». It does not need Oksigenia Marandu on the site.
+- «No entiendo algo»: «To sort out», «Your services», each door and a door that does not answer carry a common name, and
+  whoever does not understand one rounds it and gets what it is for; if that is not enough, they ask whoever runs the
+  platform.
+- Privacy: the suggestions, notes and doubts of a person are exported and forgotten.
+
 ## 0.3.0
 
 - **A service that fails no longer vanishes.** Its doors stay for whoever had them, with their logo, saying since when the
