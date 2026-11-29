@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_oksigeniatembiapo';
-$plugin->version   = 2026112801;
-$plugin->release   = '0.4.1';
+$plugin->version   = 2026112900;
+$plugin->release   = '0.4.2';
 $plugin->requires  = 2024100700;
 $plugin->supported = [405, 600];
 $plugin->maturity  = MATURITY_ALPHA;

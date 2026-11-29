@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- «No entiendo algo» and the marks of «Sugerencias» no longer pick what is not on view: rounding the space of a closed
+  menu used to name that menu. On a phone, the page moves up so the ring of the piece shows above the sheet.
+
 ## 0.4.1
 
 - html2canvas, the library that draws the picture of a suggestion, declared in thirdpartylibs.xml and left out of the
