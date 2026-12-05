@@ -134,6 +134,7 @@ final class board_test extends \advanced_testcase {
                 ['label' => 'Uno', 'url' => 'https://school.example/1'],
                 ['text' => 'Dos', 'url' => 'https://school.example/2'],
                 ['label' => 'Tres', 'url' => 'https://school.example/3'],
+                ['label' => 'Cuatro', 'url' => 'https://school.example/4'],
             ]]],
             'local_a' => [['title' => 'Avisos', 'url' => 'https://school.example/a']],
             'local_x' => 'nothing',
@@ -141,7 +142,7 @@ final class board_test extends \advanced_testcase {
         $this->assertSame(['Avisos', 'Menú', 'Zeta'], array_column(board::build($raw)['doors'], 'title'));
         $this->assertSame(['Zeta', 'Avisos', 'Menú'], array_column(board::build($raw, ['local_z'])['doors'], 'title'));
         $menu = board::build($raw)['doors'][1];
-        $this->assertSame(['Uno', 'Dos'], array_column($menu['actions'], 'label'));
+        $this->assertSame(['Uno', 'Dos', 'Tres'], array_column($menu['actions'], 'label'));
         // The logo, from what the block was given.
         $board = board::build($raw, [], function ($component) {
             return 'https://school.example/' . $component . '.svg';

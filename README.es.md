@@ -15,11 +15,13 @@ todas iguales y con el logo de su producto. Quien no lleva nada no ve nada: el b
   una página vacía; vuelve en cuanto tenga uno.
 - Un servicio que falla sigue en su sitio: la puerta se queda para quien la tenía, con una interrogación y desde cuándo no
   contesta, y «Por resolver» tiene una línea suya. Nada y no saberlo no son lo mismo.
+- Cada puerta lleva un globito con cuántas cosas esperan (en rojo si alguna es urgente), que lleva a la más urgente; cada
+  atajo, el suyo, con lo que espera detrás. Una función nueva dice «Nuevo» junto a su atajo durante dos semanas.
 - Lo que guarda: de quien lleva algo, el nombre y la dirección de sus puertas y cuándo contestó cada servicio por última
-  vez, como preferencias suyas.
+  vez, como preferencias suyas; y del sitio, cuándo vio por primera vez cada función nueva.
 
-Cómo se suma un plugin (el contrato, versión 2), con todos los campos: en el
-[README en inglés](README.md#how-a-plugin-takes-part--contract-version-2).
+Cómo se suma un plugin (el contrato, versión 3), con todos los campos: en el
+[README en inglés](README.md#how-a-plugin-takes-part--contract-version-3).
 
 ## Licencia
 

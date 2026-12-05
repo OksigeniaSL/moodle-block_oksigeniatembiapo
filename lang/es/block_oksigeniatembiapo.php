@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['alerts'] = 'Por resolver';
+$string['badge'] = '{$a->count} por resolver; lo primero: {$a->first}';
 $string['count'] = '{$a} por resolver';
 $string['doors'] = 'Tus servicios';
 $string['fewer'] = 'Ver menos';
@@ -34,6 +35,7 @@ $string['level_today'] = 'Hoy';
 $string['level_unknown'] = 'Sin saber';
 $string['level_urgent'] = 'Urgente';
 $string['more'] = 'y {$a} más';
+$string['new'] = 'Nuevo';
 $string['oksigeniatembiapo:addinstance'] = 'Añadir el bloque «Tu trabajo»';
 $string['oksigeniatembiapo:myaddinstance'] = 'Añadir el bloque «Tu trabajo» al área personal';
 $string['open'] = 'Entrar';

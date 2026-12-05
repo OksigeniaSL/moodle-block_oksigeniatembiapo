@@ -10,7 +10,8 @@
  *       details.tbp-more                      «and N more»
  *     .tbp-services
  *       ul.tbp-doors.tbp-cols-1…4             > li.tbp-door[.is-urgent | .is-silent] > .tbp-door-card
- *         .tbp-plate, .tbp-count, a.tbp-door-link (the whole door), .tbp-door-status, .tbp-door-actions
+ *         .tbp-plate, a.tbp-count (its bubble, to the most pressing), a.tbp-door-link (the whole door), .tbp-door-status,
+ *         .tbp-door-actions > a.tbp-door-action (.tbp-dot, its bubble; .tbp-new, a new function)
  *
  * The logos keep the colours of their brands, so they sit on a plate that is always light, in the light theme and in
  * the dark one: it is the only colour here that does not come from the theme, on purpose. Everything else is the
@@ -443,6 +444,36 @@
     color: #fff;
 }
 
+/* The bubble is a way of its own to the most pressing, above the door like the shortcuts. */
+.block_oksigeniatembiapo a.tbp-count {
+    position: relative;
+    z-index: 2;
+    text-decoration: none;
+    transition: box-shadow .15s ease-out;
+}
+
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-count:hover,
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-count:focus {
+    color: var(--tbp-count-ink);
+    text-decoration: none;
+}
+
+#page-my-index #region-main .block_oksigeniatembiapo .tbp .is-urgent a.tbp-count:hover,
+#page-my-index #region-main .block_oksigeniatembiapo .tbp .is-urgent a.tbp-count:focus {
+    color: #fff;
+}
+
+.block_oksigeniatembiapo a.tbp-count:hover,
+.block_oksigeniatembiapo a.tbp-count:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 .15rem var(--tbp-accent);
+}
+
+.block_oksigeniatembiapo .is-urgent a.tbp-count:hover,
+.block_oksigeniatembiapo .is-urgent a.tbp-count:focus-visible {
+    box-shadow: 0 0 0 .15rem rgba(var(--tbp-urgent-rgb), .35);
+}
+
 /* A service that did not answer keeps its door: a broken outline, a question mark and since when, in the ink of the text. */
 .block_oksigeniatembiapo .is-silent .tbp-door-card {
     border-color: var(--tbp-muted);
@@ -551,6 +582,43 @@
 #page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-door-action:hover,
 #page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-door-action:focus {
     text-decoration: underline;
+}
+
+/* What waits behind a shortcut: a small bubble in the colour of its link, so it reads as part of it. */
+.block_oksigeniatembiapo .tbp-dot {
+    display: inline-block;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    margin-left: .3rem;
+    padding: 0 .3rem;
+    border-radius: 1rem;
+    background: var(--tbp-accent);
+    color: var(--tbp-silent-ink);
+    font-size: .6875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.125rem;
+    text-align: center;
+    vertical-align: .0625rem;
+}
+
+/* A new function, for two weeks: a word in a thin outline, not a loud badge. */
+.block_oksigeniatembiapo .tbp-new {
+    display: inline-block;
+    margin-left: .35rem;
+    padding: 0 .35rem;
+    border: 1px solid var(--tbp-accent);
+    border-radius: 1rem;
+    color: var(--tbp-accent);
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1rem;
+    vertical-align: .0625rem;
+}
+
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-door-action:hover .tbp-dot,
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-door-action:hover .tbp-new {
+    text-decoration: none;
 }
 
 @media (hover: hover) {

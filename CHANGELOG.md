@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+- **Bubbles that say how much waits.** The bubble of each door counts the things waiting in it, not its lines (54
+  families waiting, not «1»), red when one is urgent, and it is a link straight to the most pressing. Each shortcut can
+  have its own bubble with what waits behind it, so what is to be done is one click from the dashboard.
+- **What is new says so.** A shortcut a plugin marks as a new function says «New» for two weeks from the day the block
+  first sees it on the site; then it is one more shortcut.
+- Contract version 3: `count` in the alerts and in the shortcuts, `new` in the shortcuts, up to three shortcuts. A plugin
+  of version 2 works the same: its bubble counts its lines. `board::build()` gives each door `badge` and `badgeurl`, and
+  each shortcut `count` and `isnew`, for an app that shows the same panel.
+
 ## 0.4.2
 
 - «No entiendo algo» and the marks of «Sugerencias» no longer pick what is not on view: rounding the space of a closed

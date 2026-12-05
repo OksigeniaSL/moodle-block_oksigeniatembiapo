@@ -243,7 +243,8 @@ final class silent_test extends \advanced_testcase {
         $this->assertSame(1, substr_count($html, 'tbp-mark-unknown'));
         $this->assertSame(1, substr_count($html, 'tbp-mark-today'));
         $this->assertStringContainsString('<span class="tbp-count" aria-hidden="true">?</span>', $html);
-        $this->assertStringContainsString('<span class="tbp-count" aria-hidden="true">1</span>', $html);
+        // The bubble of a door that answered is a way to its most pressing; the one of a door that did not, only a mark.
+        $this->assertMatchesRegularExpression('~<a class="tbp-count" href="[^"]+"[^>]*>1</a>~', $html);
         $this->assertStringContainsString(get_string('open', 'block_oksigeniatembiapo'), $html);
         $this->assertStringContainsString(get_string('silent_count', 'block_oksigeniatembiapo'), $html);
     }

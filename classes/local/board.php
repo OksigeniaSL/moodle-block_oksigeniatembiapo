@@ -28,16 +28,22 @@ namespace block_oksigeniatembiapo\local;
  * Nothing and not knowing are not the same: a service that fails keeps the doors the person had the last time it answered,
  * which say since when it does not answer, and «To sort out» has a line of it, so nobody reads it as nothing waiting.
  *
+ * Each door has a bubble with how many things wait in it (the `count` of its alerts, contract version 3), which leads to the
+ * most pressing; each shortcut can have its own, and a new function says so for two weeks (news).
+ *
  * @package    block_oksigeniatembiapo
  * @copyright  2026 Oksigenia SL <dev@oksigenia.cc>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class board {
     /** @var int The version of the contract between the block and the plugins (README.md). */
-    const CONTRACT = 2;
+    const CONTRACT = 3;
 
     /** @var int The shortcuts of a door, at most. */
-    const ACTIONS = 2;
+    const ACTIONS = 3;
+
+    /** @var int A count above this is written as this and a plus. */
+    const MOST = 99;
 
     /** @var string[] The levels of an alert a service can give, the most pressing first. */
     const LEVELS = ['urgent', 'today'];
@@ -181,7 +187,7 @@ class board {
                     $door['silent'] = true;
                     $door['status'] = $since;
                     $door['alerts'] = [['text' => get_string('silent_alert', 'block_oksigeniatembiapo', $since),
-                        'url' => $door['url'], 'level' => 'unknown']];
+                        'url' => $door['url'], 'level' => 'unknown', 'count' => 0]];
                     $doors[] = $door;
                 }
             }
@@ -207,6 +213,26 @@ class board {
             $door['alertcount'] = $door['silent'] ? 0 : count($door['alerts']);
             $door['hasalerts'] = $door['alertcount'] > 0;
             $door['urgent'] = $urgent;
+            // Its bubble: how many things wait, and the way to the most pressing. Lines that count nothing of their own
+            // still say that something waits.
+            $badge = $door['silent'] ? 0 : array_sum(array_column($door['alerts'], 'count'));
+            $door['badge'] = $badge ?: $door['alertcount'];
+            $door['hasbadge'] = $door['badge'] > 0;
+            $door['badgelabel'] = self::count_label($door['badge']);
+            $first = self::first($door['alerts']);
+            $door['badgeurl'] = $first ? $first['url'] : $door['url'];
+            $door['badgetitle'] = $first ? get_string(
+                'badge',
+                'block_oksigeniatembiapo',
+                (object) ['count' => $door['badgelabel'], 'first' => $first['text']]
+            ) : '';
+            $door['actions'] = array_map(function ($action) use ($door) {
+                $action['hascount'] = $action['count'] > 0;
+                $action['countlabel'] = self::count_label($action['count']);
+                $action['isnew'] = $action['new'] && news::fresh($door['component'], $action['url']);
+                unset($action['new']);
+                return $action;
+            }, $door['actions']);
             unset($door['alerts']);
         }
         unset($door);
@@ -262,6 +288,33 @@ class board {
     }
 
     /**
+     * The most pressing of some alerts: the urgent first, then the one due sooner, then the first given.
+     *
+     * @param array[] $alerts As door() gives them
+     * @return array|null
+     */
+    protected static function first(array $alerts): ?array {
+        $first = null;
+        foreach (array_values($alerts) as $seq => $alert) {
+            $rank = [array_search($alert['level'], self::ORDER, true), $alert['due'] ?? PHP_INT_MAX, $seq];
+            if ($first === null || $rank < $first[0]) {
+                $first = [$rank, $alert];
+            }
+        }
+        return $first ? $first[1] : null;
+    }
+
+    /**
+     * A count as a bubble says it: up to 99, then «99+».
+     *
+     * @param int $count
+     * @return string
+     */
+    public static function count_label(int $count): string {
+        return $count > self::MOST ? self::MOST . '+' : (string) $count;
+    }
+
+    /**
      * A door as the template takes it, or null when it does not fit: it needs a title and an address.
      *
      * @param string $component the plugin that gave it
@@ -289,6 +342,9 @@ class board {
             if (is_numeric($due) && (int) $due > 0) {
                 $one['due'] = (int) $due;
             }
+            // How many things wait in this line, for the bubble of its door; 0 when another line counts them already.
+            $count = $alert['count'] ?? null;
+            $one['count'] = is_numeric($count) && (int) $count >= 0 ? (int) $count : 1;
             $alerts[] = $one;
         }
         $actions = [];
@@ -297,7 +353,8 @@ class board {
             $label = is_array($action) ? self::text($action['label'] ?? ($action['text'] ?? '')) : '';
             $to = is_array($action) ? self::url($action['url'] ?? '') : '';
             if ($label !== '' && $to !== '' && count($actions) < self::ACTIONS) {
-                $actions[] = ['label' => $label, 'url' => $to];
+                $count = is_numeric($action['count'] ?? null) ? max(0, (int) $action['count']) : 0;
+                $actions[] = ['label' => $label, 'url' => $to, 'count' => $count, 'new' => !empty($action['new'])];
             }
         }
         $key = self::text($door['key'] ?? '') ?: $component;

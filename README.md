@@ -25,8 +25,10 @@ size. Whoever runs nothing sees nothing: the block does not show.
 - **To sort out** shows only when there is something. The urgent first, then those of today; within a level, the ones
   that are due sooner (`due`), then the order of the services. Each line says its service, with its logo. Five in sight,
   the rest behind «and N more».
-- **Your services**: one door per service, with its logo, its name, a line of its state and how many alerts it has (red
-  if one is urgent); its shortcuts below. An alert is never repeated as text in its door.
+- **Your services**: one door per service, with its logo, its name, a line of its state and its bubble: how many things
+  wait (red if one is urgent), which leads to the most pressing of them; its shortcuts below, each with its own bubble when
+  something waits behind it, and «New» for two weeks when it is a new function. An alert is never repeated as text in its
+  door.
 - **A service that does not answer** (it throws, or nothing of its answer fits) keeps the doors the person had the last
   time it did, with its logo: since when it does not answer instead of its state, a question mark instead of the number.
   Its line in «To sort out» goes after the urgent and is always in sight. Whoever had no door there sees nothing of it.
@@ -34,7 +36,7 @@ size. Whoever runs nothing sees nothing: the block does not show.
 - **The grid fits the number**: one wide door; two to four in a row; five to eight, rows of four; more, compact doors.
   Narrower screens, two per row and then one.
 
-## How a plugin takes part — contract version 2
+## How a plugin takes part — contract version 3
 
 Any plugin can add its doors. It writes one function in its `lib.php`; without this block installed nobody calls it,
 and the plugin works the same.
@@ -54,10 +56,13 @@ function local_example_oksigenia_work(int $userid): array {
         'status' => '312 menus today · 4 without a choice',
         'alerts' => [
             ['text' => '4 pupils without a menu for tomorrow; it closes at 10:30', 'url' => '…', 'level' => 'urgent',
-                'due' => $closes],
-            ['text' => '3 books are due today', 'url' => '…', 'level' => 'today'],
+                'due' => $closes, 'count' => 4],
+            ['text' => '3 answers of families wait', 'url' => '…', 'level' => 'today', 'count' => 3],
         ],
-        'actions' => [['label' => 'Today\'s menu', 'url' => '…']],
+        'actions' => [
+            ['label' => 'Today\'s menu', 'url' => '…'],
+            ['label' => 'Answers of the families', 'url' => '…', 'count' => 3, 'new' => true],
+        ],
     ]];
 }
 ```
@@ -68,8 +73,20 @@ function local_example_oksigenia_work(int $userid): array {
 | `title` | yes | The short name of the service, as the person knows it. |
 | `url` | yes | The door: the main page of the service for this person. Once they go in, they are inside the service. |
 | `status` | | One line with figures: what the service is like now. |
-| `alerts` | | What is waiting to be sorted out, each `['text', 'url', 'level', 'due']`: `level` is `urgent` (it cannot wait) or `today` (it is for today); `due`, optional, the Unix time it is due by, to put the sooner first. Empty when there is nothing; never «all fine». Without its own `url`, an alert goes to the door. |
-| `actions` | | Up to two shortcuts inside the service, each `['label', 'url']`. |
+| `alerts` | | What is waiting to be sorted out, each `['text', 'url', 'level', 'due', 'count']`: `level` is `urgent` (it cannot wait) or `today` (it is for today); `due`, optional, the Unix time it is due by, to put the sooner first; `count`, optional, how many things wait in that line (see «The bubbles»). Empty when there is nothing; never «all fine». Without its own `url`, an alert goes to the door, but it is better straight to where it is sorted out. |
+| `actions` | | Up to three shortcuts inside the service, each `['label', 'url', 'count', 'new']`: `count`, optional, how many things wait behind it; `new`, optional, `true` for a function that is new. |
+
+**The bubbles.** The bubble of a door adds up the `count` of its alerts: an alert without one counts 1, and one with
+`count` 0 shows in «To sort out» and makes the bubble red if it is urgent, but adds nothing, for a line about something
+another line already counts (a conversation that waits too long, among «Mine»); the lines of a door never count the same
+thing twice. If all its lines say 0, the bubble says how many lines there are. Past 99 it says «99+». The bubble is a link
+to the most pressing alert of the door: the urgent first, then the one due sooner. A shortcut's own `count` is its own
+bubble, so the way to what waits is one click from the dashboard: give it to the shortcut that leads exactly there.
+
+**What is new.** A shortcut with `new` says «New» for two weeks from the day the block first sees it on the site, whatever
+version of the plugin brought it and whenever the site installed it; then it is one more shortcut, also if the plugin
+keeps the mark (better to take it out in a later version). For a function people would not find by themselves, not for
+every change.
 
 **The logo** of each door is the plugin's own icon, `pix/icon.svg` (or `pix/icon.png`), the one Moodle shows for it, in
 the colours of its brand: the block does not paint it over. A plugin without one gets the block's neutral one. The `icon`
@@ -101,12 +118,15 @@ On a site, the block's settings list every plugin that takes part.
 
 Another plugin that shows the same panel somewhere else (an app) asks the block, and gets the services that did not answer
 too: `$asked = board::ask($userid, $skip)`, then `board::build($asked['raw'], $order, $icons, $asked['silent'])`. Their
-doors have `silent`, and their alerts the level `unknown`, which no plugin gives.
+doors have `silent`, and their alerts the level `unknown`, which no plugin gives. Each door has `alertcount` (its lines in
+«To sort out»), `badge` (what its bubble says, as a number) and `badgeurl` (the way to the most pressing); each shortcut,
+`count` and `isnew`; each alert, its `count`.
 
 ### Versions of the contract
 
 | Version | Since | Change |
 |---|---|---|
+| 3 | 0.5.0 | `count` in the alerts and in the shortcuts, for the bubbles; `new` in the shortcuts; up to three shortcuts. A plugin of version 2 works the same: its bubble counts its lines. |
 | 2 | 0.2.0 | `due` in the alerts; the logo is the plugin's `pix/icon`, and the `icon` field is ignored. |
 | 1 | 0.1.0 | `key`, `title`, `url`, `status`, `alerts` (`text`, `url`, `level`), `actions`, `icon`. |
 

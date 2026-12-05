@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['alerts'] = 'To sort out';
+$string['badge'] = '{$a->count} to sort out; the first: {$a->first}';
 $string['count'] = '{$a} to sort out';
 $string['doors'] = 'Your services';
 $string['fewer'] = 'Show fewer';
@@ -34,6 +35,7 @@ $string['level_today'] = 'Today';
 $string['level_unknown'] = 'Not known';
 $string['level_urgent'] = 'Urgent';
 $string['more'] = 'and {$a} more';
+$string['new'] = 'New';
 $string['oksigeniatembiapo:addinstance'] = 'Add the «Your work» block';
 $string['oksigeniatembiapo:myaddinstance'] = 'Add the «Your work» block to the dashboard';
 $string['open'] = 'Go in';

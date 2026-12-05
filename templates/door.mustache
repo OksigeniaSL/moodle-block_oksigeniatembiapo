@@ -18,17 +18,23 @@
     @template block_oksigeniatembiapo/door
 
     One door of «Your services», inside its list item: the logo of the product on its light plate, the name (the link:
-    the whole door leads in), how many alerts it has (red only when one is urgent), the state with its figures and up
-    to two shortcuts, which stay links of their own above the door. A service that did not answer keeps its door: a question
-    mark instead of the number, and since when it does not answer instead of its state.
+    the whole door leads in), its bubble with how many things wait (red only when one is urgent), a link of its own to the
+    most pressing, the state with its figures and up to three shortcuts, which stay links of their own above the door, each
+    with its own bubble when something waits behind it and «New» for two weeks when it is a new function. A service that
+    did not answer keeps its door: a question mark instead of the number, and since when it does not answer instead of its
+    state.
 
     Context variables required for this template:
     * title, url - the name of the service and where the door leads
     * icon - the address of the logo of its product (its pix/icon), or the block's neutral one
     * status - optional: one line with figures
-    * hasalerts, alertcount, urgent - how many alerts it has, and whether one is urgent (always given, also as false)
+    * hasalerts, alertcount, urgent - how many lines it has in «To sort out», and whether one is urgent (always given,
+      also as false)
+    * hasbadge, badgelabel, badgeurl, badgetitle - its bubble: how many things wait (99+ past 99), the way to the most
+      pressing and what a screen reader says of it
     * silent - whether the service did not answer (always given, also as false)
-    * hasactions, actions - optional: up to two shortcuts, each with label and url
+    * hasactions, actions - optional: up to three shortcuts, each with label, url, hascount and countlabel (its bubble) and
+      isnew
 
     Example context (json):
     {
@@ -36,13 +42,16 @@
         "status": "1,284 books · 37 on loan",
         "icon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg",
         "alertcount": 2, "hasalerts": true, "urgent": false, "silent": false, "hasactions": true,
-        "actions": [{"label": "Lend", "url": "#"}, {"label": "Return", "url": "#"}]
+        "badge": 11, "hasbadge": true, "badgelabel": "11", "badgeurl": "#",
+        "badgetitle": "11 to sort out; the first: 8 books are late",
+        "actions": [{"label": "Late", "url": "#", "count": 8, "hascount": true, "countlabel": "8", "isnew": false},
+            {"label": "Holds", "url": "#", "count": 3, "hascount": true, "countlabel": "3", "isnew": true}]
     }
 }}
 <div class="tbp-door-card">
     <span class="tbp-plate" aria-hidden="true"><img src="{{icon}}" alt="" width="32" height="32"></span>
-    {{#hasalerts}}<span class="tbp-count" aria-hidden="true">{{alertcount}}</span>{{/hasalerts}}{{#silent}}<span class="tbp-count" aria-hidden="true">?</span>{{/silent}}
-    <a class="tbp-door-link" href="{{url}}"><span class="tbp-door-title">{{title}}</span>{{#hasalerts}}<span class="tbp-sr">, {{#str}}count, block_oksigeniatembiapo, {{alertcount}}{{/str}}</span>{{/hasalerts}}{{#silent}}<span class="tbp-sr">, {{#str}}silent_count, block_oksigeniatembiapo{{/str}}</span>{{/silent}}<svg class="tbp-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9.5M8.5 4l4 4-4 4"/></svg></a>
+    {{#hasbadge}}<a class="tbp-count" href="{{badgeurl}}" title="{{badgetitle}}" aria-label="{{badgetitle}}">{{badgelabel}}</a>{{/hasbadge}}{{#silent}}<span class="tbp-count" aria-hidden="true">?</span>{{/silent}}
+    <a class="tbp-door-link" href="{{url}}"><span class="tbp-door-title">{{title}}</span>{{#hasbadge}}<span class="tbp-sr">, {{#str}}count, block_oksigeniatembiapo, {{badgelabel}}{{/str}}</span>{{/hasbadge}}{{#silent}}<span class="tbp-sr">, {{#str}}silent_count, block_oksigeniatembiapo{{/str}}</span>{{/silent}}<svg class="tbp-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9.5M8.5 4l4 4-4 4"/></svg></a>
     {{#status}}<p class="tbp-door-status{{#silent}} tbp-done{{/silent}}">{{status}}</p>{{/status}}
-    {{#hasactions}}<p class="tbp-door-actions">{{#actions}}<a class="tbp-door-action" href="{{url}}">{{label}}</a>{{/actions}}</p>{{/hasactions}}
+    {{#hasactions}}<p class="tbp-door-actions">{{#actions}}<a class="tbp-door-action" href="{{url}}">{{label}}{{#hascount}}<span class="tbp-dot" aria-hidden="true">{{countlabel}}</span><span class="tbp-sr">, {{#str}}count, block_oksigeniatembiapo, {{countlabel}}{{/str}}</span>{{/hascount}}{{#isnew}}<span class="tbp-new">{{#str}}new, block_oksigeniatembiapo{{/str}}</span>{{/isnew}}</a>{{/actions}}</p>{{/hasactions}}
 </div>
