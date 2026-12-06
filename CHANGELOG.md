@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+
+- **Contract version 4, the classes of what waits.** An alert is `urgent` (it cannot wait), `attend` (someone waits for an
+  answer or a step) or `review` (to look at when there is a moment); `today`, of the versions before, is read as `attend`,
+  so a plugin of version 3 works the same. A shortcut can say its own class; without it, it takes the class of the line of
+  its door that goes to the same address.
+- `board::build()` gives each door the class of its bubble (`level`, that of its most pressing line), each shortcut its
+  `level`, and the board `groups`, «To sort out» by class with each line's own way to where it is sorted out, for the
+  colours by class that come next and for an app that shows the same panel. The panel looks as before.
+
 ## 0.5.0
 
 - **Bubbles that say how much waits.** The bubble of each door counts the things waiting in it, not its lines (54

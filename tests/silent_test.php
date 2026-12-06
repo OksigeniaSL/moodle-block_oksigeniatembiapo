@@ -113,8 +113,8 @@ final class silent_test extends \advanced_testcase {
         // Not a number: how many it has is not known.
         $this->assertSame([0, false, false], [$door['alertcount'], $door['hasalerts'], $door['urgent']]);
         $this->assertSame([], $door['actions']);
-        // In the list, after the urgent of the others and before what is for today.
-        $this->assertSame(['urgent', 'unknown', 'today'], array_column($board['alerts'], 'level'));
+        // In the list, after the urgent of the others and before what is to attend to (its «today»).
+        $this->assertSame(['urgent', 'unknown', 'attend'], array_column($board['alerts'], 'level'));
         $this->assertSame([false, true, false], array_column($board['alerts'], 'unknown'));
         $this->assertSame('Comedor', $board['alerts'][1]['service']);
         $this->assertSame($door['url'], $board['alerts'][1]['url']);

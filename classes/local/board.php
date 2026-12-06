@@ -37,7 +37,7 @@ namespace block_oksigeniatembiapo\local;
  */
 class board {
     /** @var int The version of the contract between the block and the plugins (README.md). */
-    const CONTRACT = 3;
+    const CONTRACT = 4;
 
     /** @var int The shortcuts of a door, at most. */
     const ACTIONS = 3;
@@ -45,11 +45,17 @@ class board {
     /** @var int A count above this is written as this and a plus. */
     const MOST = 99;
 
-    /** @var string[] The levels of an alert a service can give, the most pressing first. */
-    const LEVELS = ['urgent', 'today'];
+    /**
+     * @var string[] The classes of an alert a service can give, the most pressing first: it cannot wait; someone waits for
+     *     an answer or a step; to look at when there is a moment.
+     */
+    const LEVELS = ['urgent', 'attend', 'review'];
+
+    /** @var string[] Older names of a class, still taken: «today», of versions 1 to 3, is to attend. */
+    const ALIASES = ['today' => 'attend'];
 
     /** @var string[] The order of the list: a service that did not answer, after the urgent of those that did. */
-    const ORDER = ['urgent', 'unknown', 'today'];
+    const ORDER = ['urgent', 'unknown', 'attend', 'review'];
 
     /** @var int The alerts in sight; the rest, behind «and N more». A service that did not answer is always in sight. */
     const SHOWN = 5;
@@ -220,6 +226,8 @@ class board {
             $door['hasbadge'] = $door['badge'] > 0;
             $door['badgelabel'] = self::count_label($door['badge']);
             $first = self::first($door['alerts']);
+            // The colour of its bubble: the class of the most pressing of its lines.
+            $door['level'] = $first ? $first['level'] : '';
             $door['badgeurl'] = $first ? $first['url'] : $door['url'];
             $door['badgetitle'] = $first ? get_string(
                 'badge',
@@ -247,6 +255,15 @@ class board {
             $alert['levellabel'] = get_string('level_' . $alert['level'], 'block_oksigeniatembiapo');
             return $alert;
         }, $alerts);
+        // The same list by class, the most pressing first, each line with its own way to where it is sorted out.
+        $groups = [];
+        foreach (self::ORDER as $level) {
+            $mine = array_values(array_filter($alerts, fn($alert) => $alert['level'] === $level));
+            if ($mine) {
+                $groups[] = ['level' => $level, 'label' => get_string('group_' . $level, 'block_oksigeniatembiapo'),
+                    'alerts' => $mine, 'linecount' => count($mine)];
+            }
+        }
         $shown = [];
         $more = [];
         foreach ($alerts as $place => $alert) {
@@ -273,6 +290,7 @@ class board {
         return [
             'alerts' => $alerts,
             'hasalerts' => (bool) $alerts,
+            'groups' => $groups,
             'tagwidth' => self::tag_width($longest),
             'shown' => $shown,
             'more' => $more,
@@ -305,6 +323,17 @@ class board {
     }
 
     /**
+     * The class of an alert or a shortcut as the block takes it, or null when it is none it knows.
+     *
+     * @param mixed $level What the plugin gave.
+     * @return string|null
+     */
+    public static function level($level): ?string {
+        $level = is_string($level) ? (self::ALIASES[$level] ?? $level) : '';
+        return in_array($level, self::LEVELS, true) ? $level : null;
+    }
+
+    /**
      * A count as a bubble says it: up to 99, then «99+».
      *
      * @param int $count
@@ -333,8 +362,8 @@ class board {
         $alerts = [];
         foreach (is_array($door['alerts'] ?? null) ? $door['alerts'] : [] as $alert) {
             $text = is_array($alert) ? self::text($alert['text'] ?? '') : '';
-            $level = is_array($alert) ? (string) ($alert['level'] ?? '') : '';
-            if ($text === '' || !in_array($level, self::LEVELS, true)) {
+            $level = self::level(is_array($alert) ? ($alert['level'] ?? '') : '');
+            if ($text === '' || $level === null) {
                 continue;
             }
             $one = ['text' => $text, 'url' => self::url($alert['url'] ?? '') ?: $url, 'level' => $level];
@@ -354,7 +383,15 @@ class board {
             $to = is_array($action) ? self::url($action['url'] ?? '') : '';
             if ($label !== '' && $to !== '' && count($actions) < self::ACTIONS) {
                 $count = is_numeric($action['count'] ?? null) ? max(0, (int) $action['count']) : 0;
-                $actions[] = ['label' => $label, 'url' => $to, 'count' => $count, 'new' => !empty($action['new'])];
+                // Its class: its own, or that of the line of its door that goes to the same place, or to attend.
+                $level = self::level($action['level'] ?? '');
+                foreach ($alerts as $alert) {
+                    if ($level === null && $alert['url'] === $to) {
+                        $level = $alert['level'];
+                    }
+                }
+                $actions[] = ['label' => $label, 'url' => $to, 'count' => $count, 'new' => !empty($action['new']),
+                    'level' => $level ?? 'attend'];
             }
         }
         $key = self::text($door['key'] ?? '') ?: $component;

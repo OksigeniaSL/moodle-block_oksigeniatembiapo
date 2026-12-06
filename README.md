@@ -73,15 +73,22 @@ function local_example_oksigenia_work(int $userid): array {
 | `title` | yes | The short name of the service, as the person knows it. |
 | `url` | yes | The door: the main page of the service for this person. Once they go in, they are inside the service. |
 | `status` | | One line with figures: what the service is like now. |
-| `alerts` | | What is waiting to be sorted out, each `['text', 'url', 'level', 'due', 'count']`: `level` is `urgent` (it cannot wait) or `today` (it is for today); `due`, optional, the Unix time it is due by, to put the sooner first; `count`, optional, how many things wait in that line (see «The bubbles»). Empty when there is nothing; never «all fine». Without its own `url`, an alert goes to the door, but it is better straight to where it is sorted out. |
-| `actions` | | Up to three shortcuts inside the service, each `['label', 'url', 'count', 'new']`: `count`, optional, how many things wait behind it; `new`, optional, `true` for a function that is new. |
+| `alerts` | | What is waiting to be sorted out, each `['text', 'url', 'level', 'due', 'count']`: `level` is `urgent` (it cannot wait), `attend` (someone waits for an answer or a step) or `review` (to look at when there is a moment), and `today`, of versions 1 to 3, is read as `attend`; `due`, optional, the Unix time it is due by, to put the sooner first; `count`, optional, how many things wait in that line (see «The bubbles»). Empty when there is nothing; never «all fine». Without its own `url`, an alert goes to the door, but it is better straight to where it is sorted out. |
+| `actions` | | Up to three shortcuts inside the service, each `['label', 'url', 'count', 'new', 'level']`: `count`, optional, how many things wait behind it; `new`, optional, `true` for a function that is new; `level`, optional, the class of what waits behind it, as in the alerts (without it, the class of the alert of the door that goes to the same address, or `attend`). |
 
 **The bubbles.** The bubble of a door adds up the `count` of its alerts: an alert without one counts 1, and one with
 `count` 0 shows in «To sort out» and makes the bubble red if it is urgent, but adds nothing, for a line about something
 another line already counts (a conversation that waits too long, among «Mine»); the lines of a door never count the same
 thing twice. If all its lines say 0, the bubble says how many lines there are. Past 99 it says «99+». The bubble is a link
-to the most pressing alert of the door: the urgent first, then the one due sooner. A shortcut's own `count` is its own
-bubble, so the way to what waits is one click from the dashboard: give it to the shortcut that leads exactly there.
+to the most pressing alert of the door: the urgent first, then those to attend to, then those to review, and within a
+class the one due sooner; it takes the colour of that alert's class. A shortcut's own `count` is its own bubble, in the
+colour of its class, so the way to what waits is one click from the dashboard: give it to the shortcut that leads exactly
+there.
+
+**The classes.** «To sort out» puts the alerts together by class, the most pressing first, each line with its own way to
+where it is sorted out. `urgent`: it cannot wait (a menu not set for tomorrow, a screen down). `attend`: someone waits for
+an answer or a step (the answers of families, a letter not sent). `review`: to look at when there is a moment (a recipe
+without its allergens). Choose by what happens if nobody does it today, not by how many there are.
 
 **What is new.** A shortcut with `new` says «New» for two weeks from the day the block first sees it on the site, whatever
 version of the plugin brought it and whenever the site installed it; then it is one more shortcut, also if the plugin
@@ -120,12 +127,14 @@ Another plugin that shows the same panel somewhere else (an app) asks the block,
 too: `$asked = board::ask($userid, $skip)`, then `board::build($asked['raw'], $order, $icons, $asked['silent'])`. Their
 doors have `silent`, and their alerts the level `unknown`, which no plugin gives. Each door has `alertcount` (its lines in
 «To sort out»), `badge` (what its bubble says, as a number) and `badgeurl` (the way to the most pressing); each shortcut,
-`count` and `isnew`; each alert, its `count`.
+`count`, `isnew` and `level`; each alert, its `count`; the doors, `level` (the class of their bubble, empty without
+alerts); and the board, `groups`, «To sort out» by class (`level`, `label`, `alerts`, `linecount`).
 
 ### Versions of the contract
 
 | Version | Since | Change |
 |---|---|---|
+| 4 | 0.6.0 | The classes: `level` of an alert is `urgent`, `attend` or `review` (`today` is read as `attend`), and a shortcut can have its own `level`. A plugin of version 3 works the same: its lines of today are to attend to. |
 | 3 | 0.5.0 | `count` in the alerts and in the shortcuts, for the bubbles; `new` in the shortcuts; up to three shortcuts. A plugin of version 2 works the same: its bubble counts its lines. |
 | 2 | 0.2.0 | `due` in the alerts; the logo is the plugin's `pix/icon`, and the `icon` field is ignored. |
 | 1 | 0.1.0 | `key`, `title`, `url`, `status`, `alerts` (`text`, `url`, `level`), `actions`, `icon`. |
