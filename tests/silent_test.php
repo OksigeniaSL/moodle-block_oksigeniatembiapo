@@ -163,7 +163,7 @@ final class silent_test extends \advanced_testcase {
     }
 
     /**
-     * However many urgent there are, a service that does not answer is in sight, not behind «and N more».
+     * However many urgent there are, a service that does not answer has its own group, right after them.
      */
     public function test_always_in_sight(): void {
         $this->resetAfterTest();
@@ -174,8 +174,8 @@ final class silent_test extends \advanced_testcase {
             ['local_canteen' => ['doors' => [['key' => 'c', 'title' => 'Comedor', 'url' => 'https://school.example/c']],
                 'since' => time() - 3 * DAYSECS]]
         );
-        $this->assertSame(['urgent', 'urgent', 'urgent', 'urgent', 'urgent', 'unknown'], array_column($board['shown'], 'level'));
-        $this->assertSame(2, $board['morecount']);
+        $this->assertSame(['urgent', 'unknown'], array_column($board['groups'], 'level'));
+        $this->assertSame([7, 1], array_column($board['groups'], 'linecount'));
         $time = time() - 3 * DAYSECS;
         $this->assertSame(get_string('silent_day', 'block_oksigeniatembiapo', (object) [
             'day' => userdate($time, get_string('strftimedateshort', 'langconfig')),
@@ -244,7 +244,7 @@ final class silent_test extends \advanced_testcase {
         $this->assertSame(1, substr_count($html, 'tbp-mark-today'));
         $this->assertStringContainsString('<span class="tbp-count" aria-hidden="true">?</span>', $html);
         // The bubble of a door that answered is a way to its most pressing; the one of a door that did not, only a mark.
-        $this->assertMatchesRegularExpression('~<a class="tbp-count" href="[^"]+"[^>]*>1</a>~', $html);
+        $this->assertMatchesRegularExpression('~<a class="tbp-count tbp-c-\w+" href="[^"]+"[^>]*>.*?<span>1</span></a>~s', $html);
         $this->assertStringContainsString(get_string('open', 'block_oksigeniatembiapo'), $html);
         $this->assertStringContainsString(get_string('silent_count', 'block_oksigeniatembiapo'), $html);
     }

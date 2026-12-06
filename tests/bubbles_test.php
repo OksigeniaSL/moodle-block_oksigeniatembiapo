@@ -150,8 +150,8 @@ final class bubbles_test extends \advanced_testcase {
             [['label' => 'Respuestas', 'url' => 'https://school.example/answers', 'count' => 3, 'new' => true]]
         ));
         $html = $OUTPUT->render_from_template('block_oksigeniatembiapo/board', $board);
-        $this->assertStringContainsString('<a class="tbp-count" href="https://school.example/answers"', $html);
-        $this->assertStringContainsString('<span class="tbp-dot" aria-hidden="true">3</span>', $html);
+        $this->assertStringContainsString('<a class="tbp-count tbp-c-attend" href="https://school.example/answers"', $html);
+        $this->assertStringContainsString('<span class="tbp-dot tbp-c-attend" aria-hidden="true">3</span>', $html);
         $this->assertStringContainsString('class="tbp-new"', $html);
     }
 }

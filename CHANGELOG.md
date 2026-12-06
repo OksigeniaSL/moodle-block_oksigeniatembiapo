@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+- **A colour and a mark for each class of what waits**, the same on any theme, light and dark: «Urgent» in red with the
+  disc with «!», «To attend to» in blue with a clock, «To review» in green with a magnifying glass, and «No news» (a
+  service that did not answer) in the ink of the text with its question mark.
+- **«To sort out» in groups by class**, the most pressing first, each with its mark, its name and how many lines. Every
+  line in sight, each with its way to where it is sorted out and «Sort it out» always written; no more «and N more».
+- **The bubbles in the colour of their class**: a door's, that of its most pressing line, with its mark inside; each
+  shortcut's, its own. Screen readers say the class first.
+- `board::build()` no longer gives `shown`, `more`, `hasmore`, `morecount` and `morelabel`; `alerts`, in one list, stays.
+
 ## 0.6.0
 
 - **Contract version 4, the classes of what waits.** An alert is `urgent` (it cannot wait), `attend` (someone waits for an

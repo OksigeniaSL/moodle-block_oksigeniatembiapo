@@ -57,9 +57,6 @@ class board {
     /** @var string[] The order of the list: a service that did not answer, after the urgent of those that did. */
     const ORDER = ['urgent', 'unknown', 'attend', 'review'];
 
-    /** @var int The alerts in sight; the rest, behind «and N more». A service that did not answer is always in sight. */
-    const SHOWN = 5;
-
     /** @var float[] The column of the service's name in «To sort out», in rem: at least, at most, and per letter. */
     const TAG = [8.5, 13, .5];
 
@@ -228,6 +225,7 @@ class board {
             $first = self::first($door['alerts']);
             // The colour of its bubble: the class of the most pressing of its lines.
             $door['level'] = $first ? $first['level'] : '';
+            $door['levellabel'] = $first ? get_string('level_' . $first['level'], 'block_oksigeniatembiapo') : '';
             $door['badgeurl'] = $first ? $first['url'] : $door['url'];
             $door['badgetitle'] = $first ? get_string(
                 'badge',
@@ -238,6 +236,7 @@ class board {
                 $action['hascount'] = $action['count'] > 0;
                 $action['countlabel'] = self::count_label($action['count']);
                 $action['isnew'] = $action['new'] && news::fresh($door['component'], $action['url']);
+                $action['levellabel'] = get_string('level_' . $action['level'], 'block_oksigeniatembiapo');
                 unset($action['new']);
                 return $action;
             }, $door['actions']);
@@ -264,15 +263,6 @@ class board {
                     'alerts' => $mine, 'linecount' => count($mine)];
             }
         }
-        $shown = [];
-        $more = [];
-        foreach ($alerts as $place => $alert) {
-            if ($place < self::SHOWN || $alert['unknown']) {
-                $shown[] = $alert;
-            } else {
-                $more[] = $alert;
-            }
-        }
         $longest = 0;
         foreach ($alerts as $alert) {
             $longest = max($longest, \core_text::strlen($alert['service']));
@@ -292,11 +282,6 @@ class board {
             'hasalerts' => (bool) $alerts,
             'groups' => $groups,
             'tagwidth' => self::tag_width($longest),
-            'shown' => $shown,
-            'more' => $more,
-            'hasmore' => (bool) $more,
-            'morecount' => count($more),
-            'morelabel' => $more ? get_string('more', 'block_oksigeniatembiapo', count($more)) : '',
             'doors' => $doors,
             'hasdoors' => (bool) $doors,
             'count' => $count,

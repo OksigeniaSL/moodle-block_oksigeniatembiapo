@@ -2,7 +2,7 @@
 
 A Moodle dashboard block for the people who run something: the canteen, the library, the office, the screens, whatever
 the site has. One panel, whichever services and however many: above, **To sort out**, the alerts of all of them in one
-list, the urgent first, each straight to where it is sorted out; below, **Your services**, a door into each, all the same
+list, by class and the urgent first, each straight to where it is sorted out; below, **Your services**, a door into each, all the same
 size. Whoever runs nothing sees nothing: the block does not show.
 
 *Tembiapo* is «work» in Guarani.
@@ -22,16 +22,18 @@ size. Whoever runs nothing sees nothing: the block does not show.
 
 ## The panel
 
-- **To sort out** shows only when there is something. The urgent first, then those of today; within a level, the ones
-  that are due sooner (`due`), then the order of the services. Each line says its service, with its logo. Five in sight,
-  the rest behind «and N more».
+- **To sort out** shows only when there is something, in groups by class, each with its mark, its name in its colour and
+  how many lines: «Urgent» (red, a disc with «!»), «No news» (a service that did not answer), «To attend to» (blue, a
+  clock) and «To review» (green, a magnifying glass). Within a group, the ones that are due sooner (`due`), then the order
+  of the services. Each line says its service, with its logo, and leads to where it is sorted out. Every line in sight.
+  Colour and mark go together, never colour alone, with the same values on any theme, light and dark.
 - **Your services**: one door per service, with its logo, its name, a line of its state and its bubble: how many things
-  wait (red if one is urgent), which leads to the most pressing of them; its shortcuts below, each with its own bubble when
+  wait, in the colour and with the mark of the most pressing of them, to which it leads; its shortcuts below, each with its own bubble when
   something waits behind it, and «New» for two weeks when it is a new function. An alert is never repeated as text in its
   door.
 - **A service that does not answer** (it throws, or nothing of its answer fits) keeps the doors the person had the last
   time it did, with its logo: since when it does not answer instead of its state, a question mark instead of the number.
-  Its line in «To sort out» goes after the urgent and is always in sight. Whoever had no door there sees nothing of it.
+  Its line in «To sort out» goes after the urgent, in «No news». Whoever had no door there sees nothing of it.
 - **A fixed order**, never the one the plugins answer in: the one the site chose, and the rest by name.
 - **The grid fits the number**: one wide door; two to four in a row; five to eight, rows of four; more, compact doors.
   Narrower screens, two per row and then one.

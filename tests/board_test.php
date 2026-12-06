@@ -102,10 +102,8 @@ final class board_test extends \advanced_testcase {
         $this->assertSame('https://school.example/x', $board['alerts'][0]['url']);
         $this->assertSame('https://school.example/b', $board['alerts'][2]['url']);
         $this->assertSame('Biblioteca', $board['alerts'][2]['service']);
-        $this->assertCount(5, $board['shown']);
-        $this->assertTrue($board['hasmore']);
-        $this->assertSame(1, $board['morecount']);
-        $this->assertSame(get_string('more', 'block_oksigeniatembiapo', 1), $board['morelabel']);
+        // Every line in sight, by class: nothing behind a count.
+        $this->assertSame([3, 3], array_column($board['groups'], 'linecount'));
         $this->assertSame('8.5', $board['tagwidth']);
     }
 
