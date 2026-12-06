@@ -18,10 +18,11 @@
     @template block_oksigeniatembiapo/board
 
     «Your work»: one panel for every service the person runs, whichever and however many the site has. Above, «To sort
-    out»: the alerts of all of them in one list, the urgent first, five in sight and the rest behind «and N more» (a
-    details element, so it opens without JavaScript). Below, «Your services»: a door into each, all the same size, with
-    the logo of its product on a light plate, its name, its state, its bubble with how many things wait (red only when
-    one is urgent) and its shortcuts, with their own bubbles. A service that does not answer keeps its door, with a
+    out»: the alerts of all of them, in groups by class, the most pressing first (urgent, no news, to attend to, to
+    review), each group with its mark, its name and how many lines, and every line in sight, each the way to where it is
+    sorted out. Below, «Your services»: a door into each, all the same size, with the logo of its product on a light
+    plate, its name, its state, its bubble with how many things wait, in the colour and with the mark of the class of
+    its most pressing line, and its shortcuts, with their own bubbles in the colour of theirs. A service that does not answer keeps its door, with a
     question mark, and has its line in «To sort out», always in sight. The doors fit the number: one wide door, a row of two to four, rows of four, or compact doors
     when there are more than eight; on narrower screens, two per row and then one (media queries only).
 
@@ -31,9 +32,8 @@
     Context variables required for this template:
     * hasalerts - whether there is anything to sort out; without it, that part does not show
     * tagwidth - the width of the column of the service's name, in rem, so the longest is read whole
-    * shown - the first five alerts, the urgent first, and every service that did not answer (see
-      block_oksigeniatembiapo/alert)
-    * more, hasmore, morelabel - the rest, behind «and N more»
+    * groups - «To sort out» by class, the most pressing first: level (urgent, unknown, attend or review), label,
+      linecount and alerts (see block_oksigeniatembiapo/alert)
     * doors - one per service, in the site's order (see block_oksigeniatembiapo/door)
     * layout - one, row, grid or compact
     * cols - the doors per row on a wide screen, 1 to 4
@@ -41,35 +41,36 @@
     Example context (json):
     {
         "hasalerts": true, "tagwidth": "8.5",
-        "shown": [
-            {"text": "4 pupils without a menu for tomorrow; it closes at 10:30", "url": "#", "level": "urgent",
-                "urgent": true, "unknown": false, "levellabel": "Urgent", "service": "Canteen", "servicekey": "local_example",
-                "serviceicon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg"},
-            {"text": "3 books are due today", "url": "#", "level": "today", "urgent": false, "unknown": false, "levellabel": "Today",
-                "service": "Library", "servicekey": "local_other",
-                "serviceicon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg"}
-        ],
-        "hasmore": true, "morecount": 1, "morelabel": "and 1 more",
-        "more": [
-            {"text": "2 holds are ready to collect", "url": "#", "level": "today", "urgent": false, "unknown": false, "levellabel": "Today",
-                "service": "Library", "servicekey": "local_other",
-                "serviceicon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg"}
+        "groups": [
+            {"level": "urgent", "label": "Urgent", "linecount": 1, "alerts": [
+                {"text": "4 pupils without a menu for tomorrow; it closes at 10:30", "url": "#", "level": "urgent",
+                    "urgent": true, "unknown": false, "levellabel": "Urgent", "service": "Canteen", "servicekey": "local_example",
+                    "serviceicon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg"}
+            ]},
+            {"level": "attend", "label": "To attend to", "linecount": 2, "alerts": [
+                {"text": "3 books are due today", "url": "#", "level": "attend", "urgent": false, "unknown": false,
+                    "levellabel": "To attend to", "service": "Library", "servicekey": "local_other",
+                    "serviceicon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg"},
+                {"text": "2 holds are ready to collect", "url": "#", "level": "attend", "urgent": false, "unknown": false,
+                    "levellabel": "To attend to", "service": "Library", "servicekey": "local_other",
+                    "serviceicon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg"}
+            ]}
         ],
         "hasdoors": true, "count": 2, "cols": 2, "layout": "row",
         "doors": [
             {"key": "local_example", "id": "tembiapo-local_example", "title": "Canteen", "url": "#",
                 "status": "312 menus today · 4 without a choice",
-                "icon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg", "alertcount": 1,
+                "icon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg", "alertcount": 1, "level": "urgent",
                 "hasalerts": true, "urgent": true, "silent": false, "hasactions": true,
                 "badge": 4, "hasbadge": true, "badgelabel": "4", "badgeurl": "#",
                 "badgetitle": "4 to sort out; the first: 4 pupils without a menu for tomorrow",
                 "actions": [{"label": "Today's menu", "url": "#", "count": 0, "hascount": false, "countlabel": "0",
-                    "isnew": false},
+                    "isnew": false, "level": "attend"},
                     {"label": "Answers of the families", "url": "#", "count": 3, "hascount": true, "countlabel": "3",
-                    "isnew": true}]},
+                    "isnew": true, "level": "attend"}]},
             {"key": "local_other", "id": "tembiapo-local_other", "title": "Library", "url": "#",
                 "status": "1,284 books · 37 on loan",
-                "icon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg", "alertcount": 2,
+                "icon": "https://moodle.example/blocks/oksigeniatembiapo/pix/generic.svg", "alertcount": 2, "level": "attend",
                 "hasalerts": true, "urgent": false, "silent": false, "hasactions": false, "actions": [],
                 "badge": 5, "hasbadge": true, "badgelabel": "5", "badgeurl": "#",
                 "badgetitle": "5 to sort out; the first: 3 books are due today"}
@@ -80,21 +81,16 @@
     {{#hasalerts}}
     <section class="tbp-zone tbp-todo" data-oks-anchor="work.todo" aria-labelledby="tbp-{{uniqid}}-todo" style="--tbp-tag: {{tagwidth}}rem">
         <h4 class="tbp-heading" id="tbp-{{uniqid}}-todo">{{#str}}alerts, block_oksigeniatembiapo{{/str}}</h4>
-        <ul class="tbp-todo-list">
-            {{#shown}}
-            <li class="tbp-todo-item is-{{level}}">{{> block_oksigeniatembiapo/alert }}</li>
-            {{/shown}}
-        </ul>
-        {{#hasmore}}
-        <details class="tbp-more">
-            <summary class="tbp-more-toggle"><span class="tbp-more-closed">{{morelabel}}</span><span class="tbp-more-open">{{#str}}fewer, block_oksigeniatembiapo{{/str}}</span><svg class="tbp-more-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4"/></svg></summary>
+        {{#groups}}
+        <div class="tbp-group is-{{level}}">
+            <h5 class="tbp-group-title">{{> block_oksigeniatembiapo/sign }}<span class="tbp-group-label">{{label}}</span><span class="tbp-group-count">{{linecount}}</span></h5>
             <ul class="tbp-todo-list">
-                {{#more}}
+                {{#alerts}}
                 <li class="tbp-todo-item is-{{level}}">{{> block_oksigeniatembiapo/alert }}</li>
-                {{/more}}
+                {{/alerts}}
             </ul>
-        </details>
-        {{/hasmore}}
+        </div>
+        {{/groups}}
     </section>
     {{/hasalerts}}
     <section class="tbp-zone tbp-services" data-oks-anchor="work.services" aria-labelledby="tbp-{{uniqid}}-services">

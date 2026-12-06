@@ -306,7 +306,7 @@ $string['privacy:metadata:proposal:note'] = 'What was done, when it was closed.'
 $string['privacy:metadata:proposal:remoteby'] = 'Who passed it to Oksigenia.';
 
 // The help of each part of the panel with a common name, for «No entiendo algo».
-$string['help:work.door'] = 'A tool you run: how it is today and how many things it has to sort out, in red if any is urgent. Press it to go in, or use its shortcuts.';
+$string['help:work.door'] = 'A tool you run: how it is today and how many things it has to sort out, in the colour of the most pressing: red if it is urgent, blue if someone waits for you and green if it is to review when you have a moment. Press it to go in, or use its shortcuts.';
 $string['help:work.services'] = 'A door for each tool you run at the centre (the canteen, the library, the screens…), with how it is doing at a glance. Only the ones you run show: if you are given a permission in another, it appears by itself.';
 $string['help:work.silent'] = 'This tool did not answer when the page loaded. Its door stays so that you do not lose sight of it: go in from here to check that all is well. If it happens again, tell whoever runs the platform.';
 $string['help:work.todo'] = 'What your tools need from you, together in one list with the urgent first. Each line takes you to where it is sorted out, and once it is, it goes away by itself.';

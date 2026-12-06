@@ -306,7 +306,7 @@ $string['privacy:metadata:proposal:note'] = 'Lo que se hizo, al cerrarla.';
 $string['privacy:metadata:proposal:remoteby'] = 'Quién la pasó a Oksigenia.';
 
 // The help of each part of the panel with a common name, for «No entiendo algo».
-$string['help:work.door'] = 'Una herramienta que llevas: cómo está hoy y cuántas cosas tiene por resolver, en rojo si alguna es urgente. Púlsala para entrar, o usa sus atajos.';
+$string['help:work.door'] = 'Una herramienta que llevas: cómo está hoy y cuántas cosas tiene por resolver, en el color de la más apremiante: rojo si es urgente, azul si alguien espera algo de ti y verde si es para revisar con calma. Púlsala para entrar, o usa sus atajos.';
 $string['help:work.services'] = 'Una puerta por cada herramienta que llevas en el centro (el comedor, la biblioteca, las pantallas…), con cómo está de un vistazo. Solo salen las que llevas tú: si te dan permiso en otra, aparece sola.';
 $string['help:work.silent'] = 'Esta herramienta no ha contestado al cargar la página. Su puerta se queda para que no la pierdas de vista: entra desde aquí a comprobar si todo va bien. Si se repite, avisa a quien lleva la plataforma.';
 $string['help:work.todo'] = 'Lo que tus herramientas necesitan de ti, juntas en una lista y lo urgente primero. Cada línea lleva a donde se resuelve, y cuando está resuelto desaparece sola.';

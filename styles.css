@@ -1,17 +1,19 @@
 /* Oksigenia Tembiapo, «Your work»: art direction of 8 November 2026.
  *
- * One panel, whichever services the site has and however many: above, «To sort out», every alert in one list, the
- * urgent first; below, «Your services», a door into each, all the same size. The hierarchy is in the order and the
- * weight; colour only where it means something (the mark of an urgent alert, the count of a door with one).
+ * One panel, whichever services the site has and however many: above, «To sort out», every alert in groups by class,
+ * the most pressing first; below, «Your services», a door into each, all the same size. The hierarchy is in the order
+ * and the weight; colour only where it means something: the class of what waits (6 December 2026), red only for the
+ * urgent, blue for what someone waits for, green for what is to be reviewed, each with its mark.
  *
  *   .tbp.tbp-one | .tbp-row | .tbp-grid | .tbp-compact
  *     .tbp-todo                               «To sort out» (only when there is something)
- *       .tbp-todo-item.is-urgent | .is-unknown | .is-today > a.tbp-todo-link: .tbp-mark, .tbp-tag, .tbp-todo-text, .tbp-todo-go
- *       details.tbp-more                      «and N more»
+ *       .tbp-group.is-urgent | .is-unknown | .is-attend | .is-review > h5.tbp-group-title (.tbp-sign, .tbp-group-label,
+ *         .tbp-group-count), ul.tbp-todo-list > .tbp-todo-item > a.tbp-todo-link: .tbp-tag, .tbp-todo-text, .tbp-todo-go
  *     .tbp-services
  *       ul.tbp-doors.tbp-cols-1…4             > li.tbp-door[.is-urgent | .is-silent] > .tbp-door-card
- *         .tbp-plate, a.tbp-count (its bubble, to the most pressing), a.tbp-door-link (the whole door), .tbp-door-status,
- *         .tbp-door-actions > a.tbp-door-action (.tbp-dot, its bubble; .tbp-new, a new function)
+ *         .tbp-plate, a.tbp-count.tbp-c-… (its bubble, to the most pressing, in the colour of its class, with its
+ *         .tbp-sign), a.tbp-door-link (the whole door), .tbp-door-status,
+ *         .tbp-door-actions > a.tbp-door-action (.tbp-dot.tbp-c-…, its bubble; .tbp-new, a new function)
  *
  * The logos keep the colours of their brands, so they sit on a plate that is always light, in the light theme and in
  * the dark one: it is the only colour here that does not come from the theme, on purpose. Everything else is the
@@ -44,6 +46,17 @@
     --tbp-silent-ink: var(--bs-body-bg, #fff);
     --tbp-radius: .75rem;
     --tbp-gap: .75rem;
+    /* The classes of what waits, the same on Boost and on any theme: red only for the urgent, blue for what someone
+     * waits for, green for what is to be reviewed when there is a moment. Each with the ink that goes on it and a tint. */
+    --tbp-c-urgent: #b42318;
+    --tbp-c-urgent-on: #fff;
+    --tbp-c-urgent-tint: rgba(180, 35, 24, .08);
+    --tbp-c-attend: #1e5bb8;
+    --tbp-c-attend-on: #fff;
+    --tbp-c-attend-tint: rgba(30, 91, 184, .09);
+    --tbp-c-review: #0f6e4c;
+    --tbp-c-review-on: #fff;
+    --tbp-c-review-tint: rgba(15, 110, 76, .11);
     display: grid;
     gap: 1.25rem;
     color: var(--tbp-ink);
@@ -56,6 +69,15 @@
     --tbp-plate: #f1f3f5;
     --tbp-plate-ring: rgba(0, 0, 0, .3);
     --tbp-count: rgba(255, 255, 255, .12);
+    --tbp-c-urgent: #ff8f80;
+    --tbp-c-urgent-on: #2b0c08;
+    --tbp-c-urgent-tint: rgba(255, 143, 128, .12);
+    --tbp-c-attend: #8cb8ff;
+    --tbp-c-attend-on: #0c1d3b;
+    --tbp-c-attend-tint: rgba(140, 184, 255, .13);
+    --tbp-c-review: #6cd6a3;
+    --tbp-c-review-on: #062a1c;
+    --tbp-c-review-tint: rgba(108, 214, 163, .13);
 }
 
 /* Moodle's dark theme underlines every link of the page; the lines and the doors are controls, not words in a text.
@@ -135,8 +157,7 @@
     list-style: none;
 }
 
-.block_oksigeniatembiapo .tbp-todo-item + .tbp-todo-item,
-.block_oksigeniatembiapo .tbp-more .tbp-todo-item:first-child {
+.block_oksigeniatembiapo .tbp-todo-item + .tbp-todo-item {
     border-top: 1px solid var(--tbp-line);
 }
 
@@ -315,60 +336,6 @@
 
 .block_oksigeniatembiapo .tbp-todo-link:hover .tbp-todo-go svg {
     transform: translateX(2px);
-}
-
-/* «and N more»: the rest of the list, in the same column as the texts. */
-.block_oksigeniatembiapo .tbp-more {
-    border-top: 1px solid var(--tbp-line);
-}
-
-.block_oksigeniatembiapo .tbp-more-toggle {
-    display: flex;
-    align-items: center;
-    gap: .375rem;
-    padding: .625rem 0 .125rem 2rem;
-    color: var(--tbp-accent);
-    font-size: .875rem;
-    font-weight: 600;
-    list-style: none;
-    cursor: pointer;
-}
-
-.block_oksigeniatembiapo .tbp-more-toggle::-webkit-details-marker {
-    display: none;
-}
-
-.block_oksigeniatembiapo .tbp-more-toggle:hover {
-    text-decoration: underline;
-}
-
-.block_oksigeniatembiapo .tbp-more-chevron {
-    display: block;
-    width: 1rem;
-    height: 1rem;
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 1.75;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform .15s ease-out;
-}
-
-.block_oksigeniatembiapo .tbp-more-open,
-.block_oksigeniatembiapo .tbp-more[open] .tbp-more-closed {
-    display: none;
-}
-
-.block_oksigeniatembiapo .tbp-more[open] .tbp-more-open {
-    display: inline;
-}
-
-.block_oksigeniatembiapo .tbp-more[open] .tbp-more-toggle {
-    padding-bottom: .5rem;
-}
-
-.block_oksigeniatembiapo .tbp-more[open] .tbp-more-chevron {
-    transform: rotate(180deg);
 }
 
 /* --- Your services: the doors --------------------------------------------------------------------------------------- */
@@ -844,10 +811,219 @@
     .block_oksigeniatembiapo .tbp-todo-go {
         align-self: center;
     }
+}
 
-    .block_oksigeniatembiapo .tbp-more-toggle {
-        padding-left: 2rem;
+/* --- The classes: groups of «To sort out», their marks, the bubbles of doors and shortcuts ------------------------ */
+.block_oksigeniatembiapo .is-urgent,
+.block_oksigeniatembiapo .tbp-c-urgent {
+    --tbp-c: var(--tbp-c-urgent);
+    --tbp-c-on: var(--tbp-c-urgent-on);
+    --tbp-c-tint: var(--tbp-c-urgent-tint);
+}
+
+.block_oksigeniatembiapo .is-attend,
+.block_oksigeniatembiapo .tbp-c-attend {
+    --tbp-c: var(--tbp-c-attend);
+    --tbp-c-on: var(--tbp-c-attend-on);
+    --tbp-c-tint: var(--tbp-c-attend-tint);
+}
+
+.block_oksigeniatembiapo .is-review,
+.block_oksigeniatembiapo .tbp-c-review {
+    --tbp-c: var(--tbp-c-review);
+    --tbp-c-on: var(--tbp-c-review-on);
+    --tbp-c-tint: var(--tbp-c-review-tint);
+}
+
+.block_oksigeniatembiapo .is-unknown,
+.block_oksigeniatembiapo .tbp-c-unknown {
+    --tbp-c: var(--tbp-ink);
+    --tbp-c-on: var(--tbp-silent-ink);
+    --tbp-c-tint: rgba(var(--tbp-hover-rgb), .07);
+}
+
+/* A group: its mark, its name in its colour and how many lines; every line in sight, the way to where it is sorted out. */
+.block_oksigeniatembiapo .tbp-group + .tbp-group {
+    margin-top: 1rem;
+}
+
+.block_oksigeniatembiapo .tbp-group-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0 0 .25rem;
+    color: var(--tbp-c);
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.block_oksigeniatembiapo .tbp-group-count {
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 .4rem;
+    border-radius: 1rem;
+    background: var(--tbp-c-tint);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.375rem;
+    text-align: center;
+}
+
+/* Inside a group, its title carries the mark: the lines go without theirs, the service's name first. */
+.block_oksigeniatembiapo .tbp-group .tbp-todo-link {
+    grid-template-columns: var(--tbp-tag, 8.5rem) minmax(0, 1fr) auto;
+    grid-template-areas: "tag text go";
+}
+
+.block_oksigeniatembiapo .tbp-group .tbp-todo-link > .tbp-mark {
+    display: none;
+}
+
+.block_oksigeniatembiapo .tbp-group .is-unknown .tbp-todo-text {
+    font-weight: 600;
+}
+
+/* On a phone, as the other lines: the service above its text. */
+@media (max-width: 575.98px) {
+    .block_oksigeniatembiapo .tbp-group .tbp-todo-link {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "tag go"
+            "text go";
     }
+}
+
+/* The mark of a class: the four go in, the class around shows its own. */
+.block_oksigeniatembiapo .tbp-sign {
+    display: inline-flex;
+    flex: none;
+}
+
+.block_oksigeniatembiapo .tbp-sign svg {
+    display: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    overflow: visible;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.block_oksigeniatembiapo .is-urgent .tbp-sign-urgent,
+.block_oksigeniatembiapo .tbp-c-urgent .tbp-sign-urgent,
+.block_oksigeniatembiapo .is-attend .tbp-sign-attend,
+.block_oksigeniatembiapo .tbp-c-attend .tbp-sign-attend,
+.block_oksigeniatembiapo .is-review .tbp-sign-review,
+.block_oksigeniatembiapo .tbp-c-review .tbp-sign-review,
+.block_oksigeniatembiapo .is-unknown .tbp-sign-unknown,
+.block_oksigeniatembiapo .tbp-c-unknown .tbp-sign-unknown {
+    display: block;
+}
+
+.block_oksigeniatembiapo .tbp-sign .tbp-sign-disc {
+    fill: currentcolor;
+    stroke: none;
+}
+
+.block_oksigeniatembiapo .tbp-sign-urgent path {
+    stroke: var(--tbp-c-on);
+    stroke-width: 2.1;
+}
+
+.block_oksigeniatembiapo .tbp-sign-dot {
+    fill: var(--tbp-c-on);
+    stroke: none;
+}
+
+.block_oksigeniatembiapo .tbp-sign-attend circle,
+.block_oksigeniatembiapo .tbp-sign-review circle {
+    fill: var(--tbp-c-tint);
+}
+
+.block_oksigeniatembiapo .tbp-sign-review path {
+    stroke-width: 2;
+}
+
+.block_oksigeniatembiapo .tbp-sign-unknown circle:first-child {
+    stroke-width: 1.5;
+    stroke-dasharray: 3.2 1.98;
+}
+
+.block_oksigeniatembiapo .tbp-sign-point {
+    fill: currentcolor;
+    stroke: none;
+}
+
+/* The bubble of a door, in the colour of its class and with its mark: filled for the urgent and for what someone waits
+ * for, a soft one for what is to be reviewed; never colour alone. */
+.block_oksigeniatembiapo .tbp-count[class*="tbp-c-"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    padding: 0 .5rem 0 .375rem;
+    background: var(--tbp-c);
+    color: var(--tbp-c-on);
+}
+
+.block_oksigeniatembiapo .tbp-count .tbp-sign svg {
+    width: .875rem;
+    height: .875rem;
+    stroke-width: 2.2;
+}
+
+.block_oksigeniatembiapo .tbp-count .tbp-sign-disc {
+    display: none;
+}
+
+.block_oksigeniatembiapo .tbp-count .tbp-sign-urgent path {
+    stroke: currentcolor;
+    stroke-width: 2.6;
+}
+
+.block_oksigeniatembiapo .tbp-count .tbp-sign-dot {
+    fill: currentcolor;
+}
+
+.block_oksigeniatembiapo .tbp-count .tbp-sign-attend circle,
+.block_oksigeniatembiapo .tbp-count .tbp-sign-review circle {
+    fill: none;
+}
+
+.block_oksigeniatembiapo .tbp-count.tbp-c-review {
+    background: var(--tbp-c-tint);
+    box-shadow: inset 0 0 0 1px var(--tbp-c);
+    color: var(--tbp-c);
+}
+
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-count[class*="tbp-c-"]:hover,
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-count[class*="tbp-c-"]:focus {
+    color: var(--tbp-c-on);
+}
+
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-count.tbp-c-review:hover,
+#page-my-index #region-main .block_oksigeniatembiapo .tbp a.tbp-count.tbp-c-review:focus {
+    color: var(--tbp-c);
+}
+
+.block_oksigeniatembiapo a.tbp-count[class*="tbp-c-"]:hover,
+.block_oksigeniatembiapo a.tbp-count[class*="tbp-c-"]:focus-visible {
+    box-shadow: 0 0 0 .15rem var(--tbp-c-tint), 0 0 0 .3rem var(--tbp-c);
+}
+
+/* The bubble of a shortcut, in the colour of what it leads to; the soft one for what is to be reviewed. */
+.block_oksigeniatembiapo .tbp-dot[class*="tbp-c-"] {
+    background: var(--tbp-c);
+    color: var(--tbp-c-on);
+}
+
+.block_oksigeniatembiapo .tbp-dot.tbp-c-review {
+    background: var(--tbp-c-tint);
+    box-shadow: inset 0 0 0 1px var(--tbp-c);
+    color: var(--tbp-c);
 }
 
 /* With motion allowed: the mark of an urgent alert breathes twice when the page opens, and then stays still. */
@@ -870,8 +1046,7 @@
     .block_oksigeniatembiapo .tbp-door-card,
     .block_oksigeniatembiapo .tbp-arrow,
     .block_oksigeniatembiapo .tbp-todo-link,
-    .block_oksigeniatembiapo .tbp-todo-go svg,
-    .block_oksigeniatembiapo .tbp-more-chevron {
+    .block_oksigeniatembiapo .tbp-todo-go svg {
         transition: none;
     }
 
