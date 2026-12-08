@@ -36,8 +36,20 @@ class proposals {
     /** @var string The area of the files of the pictures. */
     public const AREA = 'proposal';
 
-    /** @var int The most bytes of a picture. */
-    public const MAX_BYTES = 6 * 1024 * 1024;
+    /** @var int The most bytes of a picture (the page sends a JPEG of 2,200 px wide at most: some hundreds of KB). */
+    public const MAX_BYTES = 3 * 1024 * 1024;
+
+    /** @var int The longest side of a picture, in pixels. */
+    public const MAX_SIDE = 6000;
+
+    /** @var int The most pixels of a picture, so that reading it does not take the memory of the server. */
+    public const MAX_PIXELS = 16000000;
+
+    /** @var int The most proposals and doubts of a person in an hour. */
+    public const PER_HOUR = 10;
+
+    /** @var int The most proposals and doubts of a person in a day. */
+    public const PER_DAY = 30;
 
     /** @var int The most characters of what the person writes. */
     public const MAX_TEXT = 4000;
@@ -109,7 +121,7 @@ class proposals {
     }
 
     /**
-     * What the marks rounded, in a line for whoever reads them: «Renovar» · «Multa».
+     * What the marks rounded, in a line for whoever reads them: «Renovar», «Multa».
      *
      * @param \stdClass $record
      * @return string
@@ -122,7 +134,7 @@ class proposals {
                 $words[] = '«' . $word . '»';
             }
         }
-        return $words ? get_string('proposals:marked', self::COMPONENT, implode(' · ', array_unique($words))) : '';
+        return $words ? get_string('proposals:marked', self::COMPONENT, implode(', ', array_unique($words))) : '';
     }
 
     /**
@@ -141,6 +153,7 @@ class proposals {
      * @param string $anchors What each mark rounds on the page, in JSON: name, text, css and tag of each piece.
      * @return int Its id.
      * @throws \invalid_parameter_exception If it says nothing, or the picture is not a picture.
+     * @throws \moodle_exception If the person has sent too many in a while (proposal:toomany).
      */
     public static function save(
         int $userid,
@@ -156,9 +169,10 @@ class proposals {
     ): int {
         global $DB;
         $component = clean_param($component, PARAM_COMPONENT);
-        if ($component === '') {
+        if ($component === '' || ($component !== 'core' && \core_component::get_component_directory($component) === null)) {
             throw new \invalid_parameter_exception('A proposal needs its tool');
         }
+        self::check_pace($userid);
         $body = trim(\core_text::substr(str_replace(["\r\n", "\r"], "\n", clean_param($body, PARAM_TEXT)), 0, self::MAX_TEXT));
         if ($body === '') {
             throw new \invalid_parameter_exception('A proposal says what to change');
@@ -189,6 +203,7 @@ class proposals {
             'browser' => \core_text::substr(trim(clean_param($browser, PARAM_TEXT)), 0, 255) ?: null,
             'marks' => max(0, min(999, $marks)),
             'anchors' => $anchors,
+            'scope' => self::scope_value(self::scope($component, $userid, $url)),
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
@@ -225,7 +240,32 @@ class proposals {
     }
 
     /**
-     * The picture as it came: its bytes and its kind, checked.
+     * Whether a person may send one more: a few in an hour and in a day, counted in the table (proposals and doubts).
+     *
+     * @param int $userid
+     * @param int|null $now
+     * @throws \moodle_exception proposal:toomany, with words for the person.
+     */
+    public static function check_pace(int $userid, ?int $now = null): void {
+        global $DB;
+        $now = $now ?? time();
+        $since = $DB->get_fieldset_select(
+            self::TABLE,
+            'timecreated',
+            'userid = :userid AND timecreated > :day',
+            ['userid' => $userid, 'day' => $now - DAYSECS]
+        );
+        $hour = count(array_filter($since, function ($t) use ($now) {
+            return (int)$t > $now - HOURSECS;
+        }));
+        if (count($since) >= self::PER_DAY || $hour >= self::PER_HOUR) {
+            throw new \moodle_exception('proposal:toomany', self::COMPONENT);
+        }
+    }
+
+    /**
+     * The picture as it came, checked whole and drawn again, so that what is kept is only a picture: its bytes and its
+     * kind.
      *
      * @param string $image Base64, with or without its data: prefix; empty for none.
      * @return array The bytes and the extension; two empty strings for none.
@@ -236,17 +276,39 @@ class proposals {
         if ($image === '') {
             return ['', ''];
         }
+        $bad = 'The picture of a proposal is a JPEG or a PNG of 3 MB at most';
         $bytes = base64_decode($image, true);
         if ($bytes === false || strlen($bytes) > self::MAX_BYTES) {
-            throw new \invalid_parameter_exception('The picture of a proposal is a JPEG or a PNG of 6 MB at most');
+            throw new \invalid_parameter_exception($bad);
         }
-        if (strncmp($bytes, "\xFF\xD8\xFF", 3) === 0) {
-            return [$bytes, 'jpg'];
+        $info = @getimagesizefromstring($bytes);
+        $type = $info ? (int)$info[2] : 0;
+        if (
+            !in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || $info[0] < 1 || $info[1] < 1 ||
+            max($info[0], $info[1]) > self::MAX_SIDE || $info[0] * $info[1] > self::MAX_PIXELS
+        ) {
+            throw new \invalid_parameter_exception($bad);
         }
-        if (strncmp($bytes, "\x89PNG\r\n\x1A\n", 8) === 0) {
-            return [$bytes, 'png'];
+        $extension = $type === IMAGETYPE_JPEG ? 'jpg' : 'png';
+        if (!function_exists('imagecreatefromstring')) {
+            return [$bytes, $extension];
         }
-        throw new \invalid_parameter_exception('The picture of a proposal is a JPEG or a PNG of 6 MB at most');
+        // Read whole and drawn again: whatever came after or inside the picture that is not the picture stays out.
+        $picture = @imagecreatefromstring($bytes);
+        if (!$picture) {
+            throw new \invalid_parameter_exception($bad);
+        }
+        ob_start();
+        if ($type === IMAGETYPE_JPEG) {
+            imagejpeg($picture, null, 88);
+        } else {
+            imagepng($picture, null, 6);
+        }
+        $clean = (string)ob_get_clean();
+        if ($clean === '') {
+            throw new \invalid_parameter_exception($bad);
+        }
+        return [$clean, $extension];
     }
 
     /**
@@ -286,31 +348,156 @@ class proposals {
     }
 
     /**
-     * The people who receive the proposals: those the site chose for this tool (proposalpeople), in its order; with nobody
-     * chosen, those chosen in Oksigenia Marandu, if it is on the site; and with nobody there either, the administrators of
-     * the site. What does not work never reaches nobody, also where nobody set it up.
+     * The scope of a page for a person, as the tool says it: its <plugin>_oks_ambito(int $userid, string $pagina), which
+     * answers, checked in the server, the part of the site the page belongs to (a centre of a site that several share, say).
+     * '' is the whole site, as for a tool without it. The notes, the help learnt from answers and the suggestions keep
+     * their scope, and only the people of that scope receive them.
+     *
+     * @param string $component The tool.
+     * @param int $userid The person.
+     * @param string $url The address of the page.
+     * @return string Letters, digits and _ . : / -, 100 at most; '' for the whole site.
+     */
+    public static function scope(string $component, int $userid, string $url): string {
+        if ($userid <= 0 || !self::installed($component)) {
+            return '';
+        }
+        try {
+            $scope = component_callback($component, 'oks_ambito', [$userid, $url], '');
+        } catch (\Throwable $e) {
+            debugging('The scope of ' . $component . ' does not load: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            return '';
+        }
+        return self::clean_scope(is_scalar($scope) ? (string)$scope : '');
+    }
+
+    /**
+     * Whether a tool is a plugin of the site, which can say its scopes (a suggestion about the platform has no scope).
+     *
+     * @param string $component
+     * @return bool
+     */
+    private static function installed(string $component): bool {
+        $component = clean_param($component, PARAM_COMPONENT);
+        return $component !== '' && $component !== 'core' && strpos($component, 'core_') !== 0
+            && \core_component::get_component_directory($component) !== null;
+    }
+
+    /**
+     * A scope as it is kept.
+     *
+     * @param string $scope
+     * @return string
+     */
+    public static function clean_scope(string $scope): string {
+        return \core_text::substr((string)preg_replace('~[^\w.:/-]~u', '', trim($scope)), 0, 100);
+    }
+
+    /**
+     * A scope as the tables keep it: null for the whole site.
+     *
+     * @param string $scope
+     * @return string|null
+     */
+    public static function scope_value(string $scope): ?string {
+        return $scope === '' ? null : $scope;
+    }
+
+    /**
+     * What to call a person, as the answers greet them and the cards name them: as Oksigenia Family says it (0.3.48 or
+     * later); without it, the alternate name of the account of a person of the staff (a role of teacher, non-editing
+     * teacher, manager or course creator; anybody else may have written anything in it); else the first name. Here and
+     * not shared, so that the piece works in any plugin.
+     *
+     * @param \stdClass|null $user The account, with id, firstname and, if it has it, alternatename.
+     * @return string Empty without an account.
+     */
+    public static function call_name(?\stdClass $user): string {
+        global $DB;
+        if (!$user || empty($user->id)) {
+            return '';
+        }
+        if (method_exists('\local_oksigeniafamily\api', 'call_name_of_user')) {
+            $name = \local_oksigeniafamily\api::call_name_of_user((int)$user->id);
+            if ($name !== '') {
+                return $name;
+            }
+        } else {
+            $alternate = trim((string)($user->alternatename ?? ''));
+            $staff = $alternate !== '' && $DB->record_exists_sql(
+                "SELECT 1
+                   FROM {role_assignments} ra
+                   JOIN {role} r ON r.id = ra.roleid
+                  WHERE ra.userid = :userid AND r.archetype IN ('editingteacher', 'teacher', 'manager', 'coursecreator')",
+                ['userid' => (int)$user->id]
+            );
+            if ($staff) {
+                return $alternate;
+            }
+        }
+        return trim((string)($user->firstname ?? ''));
+    }
+
+    /**
+     * The people who receive the suggestions and the doubts of a scope and answer them: those the tool names for it (its
+     * <plugin>_oks_personas(string $ambito), the user ids), and without them, those of the whole site (site_people()).
+     *
+     * @param string $scope The scope; '' for the whole site.
+     * @param string $component The tool whose scope it is; this plugin if empty.
+     * @return \stdClass[]
+     */
+    public static function people(string $scope = '', string $component = ''): array {
+        $component = $component !== '' ? $component : self::COMPONENT;
+        if (self::installed($component)) {
+            try {
+                $ids = component_callback($component, 'oks_personas', [$scope], []);
+            } catch (\Throwable $e) {
+                debugging('The people of a scope of ' . $component . ' do not load: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                $ids = [];
+            }
+            $own = self::users(is_array($ids) ? $ids : []);
+            if ($own) {
+                return $own;
+            }
+        }
+        return self::site_people();
+    }
+
+    /**
+     * The people who receive the proposals of the whole site: those the site chose for this tool (proposalpeople), in its
+     * order; with nobody chosen, those chosen in Oksigenia Marandu, if it is on the site; and with nobody there either, the
+     * administrators of the site. What does not work never reaches nobody, also where nobody set it up.
      *
      * @return \stdClass[]
      */
-    public static function people(): array {
-        global $DB;
+    public static function site_people(): array {
         foreach (array_unique([self::COMPONENT, ltrim(self::MARANDU, '\\')]) as $component) {
-            $ids = array_values(array_unique(array_filter(array_map(
-                'intval',
-                explode(',', (string)get_config($component, 'proposalpeople'))
-            ))));
-            $users = $ids ? $DB->get_records_list('user', 'id', $ids) : [];
-            $list = [];
-            foreach ($ids as $id) {
-                if (isset($users[$id]) && !$users[$id]->deleted && !$users[$id]->suspended) {
-                    $list[] = $users[$id];
-                }
-            }
+            $list = self::users(explode(',', (string)get_config($component, 'proposalpeople')));
             if ($list) {
                 return $list;
             }
         }
-        return array_values(array_filter(get_admins(), fn($user) => !$user->suspended));
+        // Without the accounts nobody reads: suspended, or that cannot log in (that of the server, which the cron runs as).
+        return array_values(array_filter(get_admins(), fn($user) => !$user->suspended && $user->auth !== 'nologin'));
+    }
+
+    /**
+     * Some users, in their order, without those deleted or suspended.
+     *
+     * @param array $ids
+     * @return \stdClass[]
+     */
+    private static function users(array $ids): array {
+        global $DB;
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        $users = $ids ? $DB->get_records_list('user', 'id', $ids) : [];
+        $list = [];
+        foreach ($ids as $id) {
+            if (isset($users[$id]) && !$users[$id]->deleted && !$users[$id]->suspended) {
+                $list[] = $users[$id];
+            }
+        }
+        return $list;
     }
 
     /**
@@ -324,18 +511,123 @@ class proposals {
     }
 
     /**
-     * Whether a user reads and closes the proposals: one of the people chosen, or with the capability.
+     * Whether a user reads and closes the proposals of a scope: one of its people, or one who reads them all.
      *
      * @param int $userid The user.
+     * @param string $scope The scope; '' for the whole site.
+     * @param string $component The tool whose scope it is; this plugin if empty.
      * @return bool
      */
-    public static function can_read(int $userid): bool {
-        foreach (self::people() as $user) {
+    public static function can_read(int $userid, string $scope = '', string $component = ''): bool {
+        if ($userid <= 0) {
+            return false;
+        }
+        if (self::reads_all($userid)) {
+            return true;
+        }
+        foreach (self::people($scope, $component) as $user) {
             if ((int)$user->id === $userid) {
                 return true;
             }
         }
-        return $userid > 0 && has_capability('block/oksigeniatembiapo:proposals', \context_system::instance(), $userid);
+        return false;
+    }
+
+    /**
+     * Whether a user reads the proposals of every scope: one of the people of the whole site, or with the capability.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public static function reads_all(int $userid): bool {
+        if ($userid <= 0) {
+            return false;
+        }
+        foreach (self::site_people() as $user) {
+            if ((int)$user->id === $userid) {
+                return true;
+            }
+        }
+        return has_capability('block/oksigeniatembiapo:proposals', \context_system::instance(), $userid);
+    }
+
+    /**
+     * Whether a user reads a suggestion, a doubt or a note, by its tool and its scope.
+     *
+     * @param int $userid
+     * @param \stdClass $row
+     * @return bool
+     */
+    public static function can_read_row(int $userid, \stdClass $row): bool {
+        return self::can_read($userid, (string)($row->scope ?? ''), (string)$row->component);
+    }
+
+    /**
+     * Whether a user reads a suggestion (its picture, say).
+     *
+     * @param int $userid
+     * @param int $id
+     * @return bool
+     */
+    public static function can_read_id(int $userid, int $id): bool {
+        global $DB;
+        $record = $DB->get_record(self::TABLE, ['id' => $id], 'id, component, scope');
+        return $record ? self::can_read_row($userid, $record) : self::reads_all($userid);
+    }
+
+    /**
+     * The scopes a user reads, as pairs of tool and scope, among those that have something: null for all.
+     *
+     * @param int $userid
+     * @return array|null Each: [component, scope].
+     */
+    public static function scopes(int $userid): ?array {
+        global $DB;
+        if (self::reads_all($userid)) {
+            return null;
+        }
+        $pairs = [];
+        foreach ([self::TABLE, notes::TABLE] as $table) {
+            $rows = $DB->get_recordset_sql('SELECT DISTINCT component, scope FROM {' . $table . '}');
+            foreach ($rows as $row) {
+                $pairs[$row->component . '|' . $row->scope] = [(string)$row->component, (string)$row->scope];
+            }
+            $rows->close();
+        }
+        $out = [];
+        foreach ($pairs as [$component, $scope]) {
+            if ($userid > 0 && self::can_read($userid, $scope, $component)) {
+                $out[] = [$component, $scope];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Some scopes as a condition of SQL on the fields component and scope.
+     *
+     * @param array|null $scopes As scopes() gives them; null for all.
+     * @return array The condition and its parameters (named).
+     */
+    public static function scope_sql(?array $scopes): array {
+        if ($scopes === null) {
+            return ['1 = 1', []];
+        }
+        if (!$scopes) {
+            return ['1 = 0', []];
+        }
+        $parts = [];
+        $params = [];
+        foreach (array_values($scopes) as $i => [$component, $scope]) {
+            $params['scopec' . $i] = $component;
+            if ($scope === '') {
+                $parts[] = "(component = :scopec$i AND scope IS NULL)";
+            } else {
+                $params['scopes' . $i] = $scope;
+                $parts[] = "(component = :scopec$i AND scope = :scopes$i)";
+            }
+        }
+        return ['(' . implode(' OR ', $parts) . ')', $params];
     }
 
     /**
@@ -384,7 +676,8 @@ class proposals {
                 continue;
             }
             $label = \core_text::strtolower(trim($match[1]));
-            $value = trim($match[2], " \t\"«»*`");
+            // The marks a model may put around a value: quotes, asterisks and the backtick (\x60).
+            $value = trim($match[2], " \t\"«»*\x60");
             if ($tool === '' && preg_match('/^([a-z0-9_]+)/', $value, $found) && isset($tools[$found[1]])) {
                 $tool = $found[1];
             } else if ($summary === '' && !preg_match($toolwords, $label) && $value !== '') {
@@ -446,7 +739,7 @@ class proposals {
         $cardkey = ['issue' => 'proposal:cardissue', 'doubt' => 'notes:doubt:card'][$record->kind] ?? 'proposal:card';
         $rich = ['title' => get_string($cardkey, self::COMPONENT, $tool),
             'text' => [$record->body, get_string('proposal:from', self::COMPONENT, $author ? fullname($author) : '') .
-                ((string)$record->screen !== '' ? ' · ' . $record->screen : '')]];
+                ((string)$record->screen !== '' ? ' (' . $record->screen . ')' : '')]];
         if ($image) {
             $rich['image'] = $image->out(false);
         }
@@ -458,7 +751,7 @@ class proposals {
             $DB->set_field(self::TABLE, 'timenotified', time(), ['id' => $record->id]);
             return 0;
         }
-        foreach (self::people() as $person) {
+        foreach (self::people((string)($record->scope ?? ''), (string)$record->component) as $person) {
             $count += self::telegram(
                 [$tool . ': ' . $line],
                 new \moodle_url(
@@ -525,6 +818,7 @@ class proposals {
             'guessedtool' => (string)$record->tool,
             'status' => (string)$record->status,
             'note' => (string)$record->note,
+            'scope' => (string)($record->scope ?? ''),
             'picture' => $picture,
         ];
     }
@@ -582,24 +876,32 @@ class proposals {
         if (!$ideas) {
             return 0;
         }
-        $lines = [];
+        // Each person, the ideas of the scopes they look after: one notice with all of them.
+        $byperson = [];
         foreach ($ideas as $idea) {
-            $lines[] = self::tool_name((string)($idea->tool ?: $idea->component)) . ': '
+            $line = self::tool_name((string)($idea->tool ?: $idea->component)) . ': '
                 . ($idea->summary ?: \core_text::substr(preg_replace('/\s+/u', ' ', $idea->body), 0, 120));
+            foreach (self::people((string)($idea->scope ?? ''), (string)$idea->component) as $person) {
+                $byperson[(int)$person->id] = $byperson[(int)$person->id] ?? ['person' => $person, 'lines' => []];
+                $byperson[(int)$person->id]['lines'][] = $line;
+            }
         }
-        $count = count($ideas);
-        $title = get_string($count === 1 ? 'proposal:digest:one' : 'proposal:digest:many', self::COMPONENT, $count);
         $url = new \moodle_url('/blocks/oksigeniatembiapo/proposals.php');
-        foreach (self::people() as $person) {
+        foreach ($byperson as $one) {
+            $lines = $one['lines'];
+            $key = count($lines) === 1 ? 'proposal:digest:one' : 'proposal:digest:many';
+            $title = get_string($key, self::COMPONENT, count($lines));
             self::telegram(
                 [$title . "\n" . implode("\n", array_map(fn($line) => '• ' . $line, $lines))],
                 $url,
-                (int)$person->id,
+                (int)$one['person']->id,
                 DAYSECS,
                 []
             );
-            self::message('proposal', $person, $title, implode("\n", $lines), $url, get_string('proposal:open', self::COMPONENT));
+            $open = get_string('proposal:open', self::COMPONENT);
+            self::message('proposal', $one['person'], $title, implode("\n", $lines), $url, $open);
         }
+        $count = count($ideas);
         [$in, $params] = $DB->get_in_or_equal(array_keys($ideas));
         $DB->set_field_select(self::TABLE, 'timedigest', $now, "id $in", $params);
         return $count;
@@ -646,7 +948,8 @@ class proposals {
         global $DB;
         $record = $DB->get_record(self::TABLE, ['id' => $id]);
         if ($record && $record->status === 'done' && !$record->timetold) {
-            $DB->update_record(self::TABLE, (object)['id' => $id, 'status' => $record->remotestate === 'received' ? 'away' : 'new',
+            $status = $record->remotestate === 'received' ? 'away' : 'new';
+            $DB->update_record(self::TABLE, (object)['id' => $id, 'status' => $status,
                 'outcome' => null, 'outcomerelease' => null, 'note' => null, 'doneby' => null, 'timedone' => null,
                 'timemodified' => time()]);
             return true;
@@ -836,7 +1139,8 @@ class proposals {
             $DB->set_field(self::TABLE, 'timetold', time(), ['id' => $id]);
             return false;
         }
-        [$subject, $text, $url, $see, $pieces] = $record->kind === 'doubt' ? notes::letter($record, $to) : self::letter($record, $to);
+        [$subject, $text, $url, $see, $pieces] = $record->kind === 'doubt'
+            ? notes::letter($record, $to) : self::letter($record, $to);
         $message = self::message('proposalanswer', $to, $subject, $text, $url, $see, $pieces);
         $DB->set_field(self::TABLE, 'timetold', time(), ['id' => $id]);
         return $message;
@@ -902,7 +1206,7 @@ class proposals {
             'preheader' => $done ? \core_text::substr(preg_replace('/\s+/u', ' ', (string)$record->body), 0, 120)
                 : trim((string)$record->note),
             'heading' => $heading,
-            'hello' => $say('proposal:tell:hello', $to->firstname),
+            'hello' => $say('proposal:tell:hello', self::call_name($to)),
             'blocks' => $blocks,
             'signature' => [
                 'signoff' => $say($issue ? 'proposal:tell:signoff:issue' : 'proposal:tell:signoff:idea'),
@@ -936,9 +1240,10 @@ class proposals {
             return true;
         }
         $loaded = true;
-        $PAGE->requires->js_init_code('window.MaranduProposalStrings = ' . json_encode($assets['strings'], JSON_HEX_TAG | JSON_HEX_AMP)
-            . '; window.ProponerConfig = window.ProponerConfig || ' . json_encode(['service' => self::COMPONENT . '_proposal_send'])
-            . ';');
+        $strings = json_encode($assets['strings'], JSON_HEX_TAG | JSON_HEX_AMP);
+        $service = json_encode(['service' => self::COMPONENT . '_proposal_send']);
+        $PAGE->requires->js_init_code('window.MaranduProposalStrings = ' . $strings
+            . '; window.ProponerConfig = window.ProponerConfig || ' . $service . ';');
         $PAGE->requires->js(new \moodle_url($assets['js']));
         return true;
     }
@@ -954,7 +1259,8 @@ class proposals {
      */
     public static function assets(): ?array {
         global $CFG;
-        if (!isloggedin() || isguestuser() || !has_capability('block/oksigeniatembiapo:propose', \context_system::instance())) {
+        $system = \context_system::instance();
+        if (!isloggedin() || isguestuser() || !has_capability('block/oksigeniatembiapo:propose', $system)) {
             return null;
         }
         $strings = [];
@@ -966,7 +1272,7 @@ class proposals {
             'backtopage', 'captured', 'sentwithidea', 'sentwithissue', 'browserin', 'dark', 'light', 'dunno', 'dunnodesc',
             'pinhere', 'pinheredesc', 'roundhint', 'roundpin', 'roundmove', 'exit', 'notwhat', 'notwhattext', 'rounded', 'nohelp',
             'helpok', 'helpno', 'whatdunno', 'goesdoubt', 'senddoubt', 'doubtsent', 'doubtsenttext', 'pinlead', 'pinplaceholder',
-            'pin', 'removenote', 'shownotes', 'hidenotes', 'notehere', 'gone', 'seeguide', 'seesteps', 'escexit'];
+            'pin', 'removenote', 'shownotes', 'hidenotes', 'notehere', 'gone', 'seeguide', 'seesteps', 'escexit', 'toomany'];
         foreach ($keys as $key) {
             $strings[$key] = get_string('proposal:js:' . $key, self::COMPONENT);
         }
@@ -993,11 +1299,13 @@ class proposals {
      * @return string Its HTML; empty for an account that may not propose.
      */
     public static function button(string $component, string $screen = '', string $class = ''): string {
-        global $USER;
+        global $PAGE, $USER;
         if (!self::js()) {
             return '';
         }
         $component = clean_param($component, PARAM_COMPONENT);
+        // Whoever looks after the scope of this page sees the tools of the notes on it.
+        $scope = self::scope($component, (int)$USER->id, $PAGE->has_set_url() ? $PAGE->url->out(false) : qualified_me());
         $word = get_string('proposal:button', self::COMPONENT);
         $icon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" '
             . 'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h7.5l4.5 4.5v12.5h-12z"/>'
@@ -1014,7 +1322,7 @@ class proposals {
             'data-service' => self::COMPONENT . '_proposal_send',
             'data-notes-service' => self::COMPONENT . '_notes',
             'data-notes' => notes::count($component),
-            'data-keeper' => self::can_read((int)$USER->id) ? '1' : '0',
+            'data-keeper' => self::can_read((int)$USER->id, $scope, $component) ? '1' : '0',
         ]);
     }
 
@@ -1035,7 +1343,20 @@ class proposals {
         }
         $api = self::MARANDU . '\\api';
         try {
-            return (int)$api::notify(self::COMPONENT, 'proposal', $values, $url, 0, $userid, false, $life, $rich, '', '', 'telegram');
+            return (int)$api::notify(
+                self::COMPONENT,
+                'proposal',
+                $values,
+                $url,
+                0,
+                $userid,
+                false,
+                $life,
+                $rich,
+                '',
+                '',
+                'telegram'
+            );
         } catch (\Throwable $e) {
             debugging('The suggestions of ' . self::COMPONENT . ' do not go by Telegram: ' . $e->getMessage(), DEBUG_DEVELOPER);
             return 0;
@@ -1128,16 +1449,19 @@ class proposals {
     public static function card(\stdClass $record, int $now): array {
         $c = self::COMPONENT;
         $author = \core_user::get_user((int)$record->userid);
-        $first = $author ? (string)$author->firstname : '';
+        $first = self::call_name($author ?: null);
         $issue = $record->kind === 'issue';
-        $where = self::tool_name((string)$record->component) . ((string)$record->screen !== '' ? ', «' . $record->screen . '»' : '');
+        $screen = (string)$record->screen !== '' ? ', «' . $record->screen . '»' : '';
+        $where = self::tool_name((string)$record->component) . $screen;
         $extra = '';
         if ($issue) {
-            $browser = array_slice(explode(' · ', (string)$record->browser), 0, 2);
+            // Since 0.80.7 the parts go with a comma; those saved before, with a middle dot.
+            $browser = array_slice(preg_split('/ \x{00B7} |, /u', (string)$record->browser), 0, 2);
             $browser = count($browser) === 2 && $browser[0] !== '' && $browser[1] !== ''
-                ? str_replace(['{browser}', '{system}'], $browser, get_string('proposal:js:browserin', $c)) : implode(' ', $browser);
+                ? str_replace(['{browser}', '{system}'], $browser, get_string('proposal:js:browserin', $c))
+                : implode(' ', $browser);
             $parts = array_filter([trim(self::tool_name((string)$record->component) . ' ' . $record->toolrelease), $browser]);
-            $extra = implode(' · ', $parts);
+            $extra = implode(', ', $parts);
         }
         $image = self::image_url((int)$record->id);
         $portrait = false;
@@ -1152,6 +1476,8 @@ class proposals {
             'who' => $author ? fullname($author) : '',
             'when' => self::when((int)$record->timecreated, $now),
             'where' => $where,
+            'meta' => ltrim(get_string('proposals:meta', $c, (object)['who' => $author ? fullname($author) : '',
+                'when' => self::when((int)$record->timecreated, $now), 'where' => $where]), ', '),
             'url' => (string)$record->pageurl,
             'extra' => $extra,
             'marked' => self::marked($record),
@@ -1173,7 +1499,10 @@ class proposals {
             ];
         } else if ($record->status === 'away') {
             $card['seal'] = ['kindseal' => 'oks', 'isoks' => true,
-                'title' => get_string('proposals:sealoks', $c, userdate((int)$record->timeremote, get_string('strftimedaydate', 'langconfig'))),
+                'title' => get_string('proposals:sealoks', $c, userdate(
+                    (int)$record->timeremote,
+                    get_string('strftimedaydate', 'langconfig')
+                )),
                 'tail' => get_string('proposals:sealoks:tail', $c, $first),
                 'undo' => $record->remotestate === 'sending'];
         } else {
@@ -1199,8 +1528,12 @@ class proposals {
         $tool = self::tool_name((string)($record->tool ?: $record->component));
         $line = $record->summary ?: \core_text::substr(preg_replace('/\s+/u', ' ', $record->body), 0, 150);
         $doubt = $record->kind === 'doubt';
-        $url = new \moodle_url('/blocks/oksigeniatembiapo/proposals.php', $doubt ? ['tab' => 'doubts'] : [], 'p' . $record->id);
-        foreach (self::people() as $person) {
+        $url = new \moodle_url(
+            '/blocks/oksigeniatembiapo/proposals.php',
+            $doubt ? ['tab' => 'doubts'] : [],
+            'p' . $record->id
+        );
+        foreach (self::people((string)($record->scope ?? ''), (string)$record->component) as $person) {
             self::message(
                 'proposal',
                 $person,

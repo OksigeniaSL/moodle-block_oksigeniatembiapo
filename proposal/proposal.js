@@ -1,11 +1,32 @@
-/* Copied from Oksigenia Marandu by kit/proponer of hq: do not edit it here. */
-/* «Sugerencias»: the common piece of the tools for ideas and for what does not work. A page loads it (api::proposal_js()
-   in PHP) and a button with data-marandu-proposal="<component>" (and data-screen, data-tool, data-release) opens it; or
-   window.MaranduProposal.open({component, screen, tool, release, kind}). It takes a picture of what the person sees of
-   the page, drawn in the browser (nothing outside the page); the person says whether it is an idea or something that does
-   not work, marks on the picture with a finger or the mouse and writes it; something that does not work goes with the
-   version, the browser and the screen. Plain ES5, no build: it works on any page of the site, and loads its own sheet.
-   The drawing of the page is html2canvas, loaded only when someone asks for it. */
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+// Copied from Oksigenia Marandu by kit/proponer of hq: do not edit it here.
+
+/**
+ * «Sugerencias»: the common piece of the tools for ideas and for what does not work. A page loads it (api::proposal_js()
+ * in PHP) and a button with data-marandu-proposal="<component>" (and data-screen, data-tool, data-release) opens it; or
+ * window.MaranduProposal.open({component, screen, tool, release, kind}). It takes a picture of what the person sees of
+ * the page, drawn in the browser (nothing outside the page); the person says whether it is an idea or something that does
+ * not work, marks on the picture with a finger or the mouse and writes it; something that does not work goes with the
+ * version, the browser and the screen. Plain ES5, no build: it works on any page of the site, and loads its own sheet.
+ * The drawing of the page is html2canvas, loaded only when someone asks for it.
+ *
+ * @copyright  2026 Oksigenia SL <dev@oksigenia.cc>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 (function (root) {
     'use strict';
 
@@ -441,6 +462,11 @@
         });
     }
 
+    // Why it was not sent, in words: too many in a while, or any other failure.
+    function failure(e) {
+        var words = root.MaranduProposalStrings || data().strings || {};
+        return e && e.code === 'proposal:toomany' && words.toomany ? words.toomany : str('failed');
+    }
     function call(args, service) {
         var d = data();
         if (typeof d.send === 'function') {
@@ -485,7 +511,9 @@
         }).then(function (d) {
             var one = Array.isArray(d) ? d[0] : d;
             if (!one || one.error || (d && d.error)) {
-                throw new Error((one && one.exception && one.exception.message) || (d && d.error) || 'error');
+                var err = new Error((one && one.exception && one.exception.message) || (d && d.error) || 'error');
+                err.code = (one && one.exception && one.exception.errorcode) || '';
+                throw err;
             }
             return one.data;
         });
@@ -571,7 +599,7 @@
         return [b.name, b.system, doc.clientWidth + '×' + root.innerHeight, darkPage() ? str('dark') : str('light')]
             .filter(function (part) {
                 return !!part;
-            }).join(' · ');
+            }).join(', ');
     }
 
     var state = null;
@@ -931,8 +959,10 @@
     // path, so that the same piece can be found again and the suggestions about it put together. Among the pieces that
     // can be named, the one whose box falls most inside the box of the mark wins, with a quarter at least.
     var PIECES = 'button, label, a[href], input, select, textarea, summary, th, h1, h2, h3, h4, [role="button"], [role="tab"]';
-    // What a person can see: a box, and nothing that the browser skips, such as the content of a closed <details> (Chrome
-    // gives it a box under content-visibility: hidden) or a piece with visibility: hidden.
+    // What a person can see: a box of 4 px at least each way, and nothing that the browser skips, such as the content of a
+    // closed <details> (Chrome gives it a box under content-visibility: hidden) or a piece with visibility: hidden. A title
+    // only for screen readers (sr-only: 1×1 px, clipped) is not seen and cannot be rounded: inside a rounded form it was
+    // wholly within the trace, as the form, and came first.
     function visible(node, box) {
         if (node.checkVisibility) {
             if (!node.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true })) {
@@ -950,7 +980,7 @@
             }
         }
         box = box || node.getBoundingClientRect();
-        return box.width > 0 && box.height > 0;
+        return box.width >= 4 && box.height >= 4;
     }
     function anchors() {
         if (!state || !state.shot || !state.strokes.length) {
@@ -1083,11 +1113,11 @@
                 show('sent');
             }
             return true;
-        }).catch(function () {
+        }).catch(function (e) {
             if (layer) {
                 layer.classList.remove('sg-enviando');
                 button.disabled = false;
-                status.textContent = str('failed');
+                status.textContent = failure(e);
             }
         });
     }
@@ -1242,7 +1272,10 @@
         var placed = 0;
         var sx = root.scrollX || root.pageXOffset || 0;
         var sy = root.scrollY || root.pageYOffset || 0;
+        // A note reaches 40 px past its left and top edges (22 px, the 11 px more a finger can touch, and the zoom of
+        // :hover): it stays that far inside the page, or it makes the page wider and a phone shrinks it all.
         var width = document.documentElement.scrollWidth;
+        var height = document.documentElement.scrollHeight;
         Object.keys(groups).forEach(function (k) {
             var list = groups[k];
             var node = findPiece(list[0].piece);
@@ -1255,8 +1288,8 @@
             p.type = 'button';
             p.setAttribute('aria-label', fill(str('notehere'), { label: list[0].label || label(node) }));
             p.title = String(list[0].text || '').split('\n')[0].slice(0, 120);
-            p.style.left = Math.min(r.right + sx - 11, width - 26) + 'px';
-            p.style.top = Math.max(0, r.top + sy - 11) + 'px';
+            p.style.left = Math.max(0, Math.min(r.right + sx - 11, width - 40)) + 'px';
+            p.style.top = Math.max(0, Math.min(r.top + sy - 11, height - 40)) + 'px';
             p.addEventListener('click', function (e) {
                 e.stopPropagation();
                 balloon(node, NOTES.opts[list[0].component], 'see');
@@ -1376,10 +1409,17 @@
             y = r.top - h - 12;
             above = true;
         }
+        // A piece that fills the window (a full-screen panel, or one taller than the window) leaves room on neither side:
+        // the balloon stays in the window, over the piece, without a point.
+        var inside = false;
+        if (y + h > root.innerHeight && !above) {
+            y = Math.max(10, root.innerHeight - h - 10);
+            inside = true;
+        }
         b.style.left = (x + sx) + 'px';
         b.style.top = (y + sy) + 'px';
         // Its point, towards the piece.
-        b.classList.toggle('sg-punta-arriba', !!node && !above);
+        b.classList.toggle('sg-punta-arriba', !!node && !above && !inside);
         b.classList.toggle('sg-punta-abajo', !!node && above);
         if (node) {
             var mid = r.left + Math.min(r.width, 120) / 2 - x;
@@ -1490,9 +1530,9 @@
                 }, opts.service).then(function () {
                     b.innerHTML = head + '<h3>' + esc(str('doubtsent')) + '</h3><p>' + esc(str('doubtsenttext')) + '</p>';
                     return setTimeout(closeBalloon, 2600);
-                }).catch(function () {
+                }).catch(function (e) {
                     t.disabled = false;
-                    b.querySelector('.sg-manda').textContent = str('failed');
+                    b.querySelector('.sg-manda').textContent = failure(e);
                 });
             } else if (what === 'pin' && area && area.value.trim()) {
                 t.disabled = true;

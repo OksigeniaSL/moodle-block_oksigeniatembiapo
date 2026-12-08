@@ -42,5 +42,22 @@ function xmldb_block_oksigeniatembiapo_upgrade($oldversion) {
         upgrade_block_savepoint(true, 2026112800, 'oksigeniatembiapo', false);
     }
 
+    if ($oldversion < 2026120800) {
+        // «Sugerencias» and «No entiendo algo» from the kit of the 8th of December: the part of the site of each proposal,
+        // note and help. Without the field, the notes are not read.
+        $scopes = [
+            'block_oksigeniatembiapo_proposal' => 'noteid',
+            'block_oksigeniatembiapo_note' => 'timemissed',
+            'block_oksigeniatembiapo_help' => 'timemodified',
+        ];
+        foreach ($scopes as $name => $after) {
+            $field = new xmldb_field('scope', XMLDB_TYPE_CHAR, '100', null, null, null, null, $after);
+            if (!$dbman->field_exists(new xmldb_table($name), $field)) {
+                $dbman->add_field(new xmldb_table($name), $field);
+            }
+        }
+        upgrade_block_savepoint(true, 2026120800, 'oksigeniatembiapo', false);
+    }
+
     return true;
 }

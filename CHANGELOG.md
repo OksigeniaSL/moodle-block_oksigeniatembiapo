@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+
+- «Suggestions» and «I don't understand something», copied again from the common kit: at most 10 suggestions and doubts
+  in an hour and 30 in a day from each person, the picture read whole and stored again as an image, one vote per person
+  and piece, and the part of the site of each suggestion, note and help (the new field `scope`, which the upgrade adds).
+- In Spanish, «enviar» where the texts said «mandar».
+
 ## 0.7.0
 
 - **A colour and a mark for each class of what waits**, the same on any theme, light and dark: «Urgent» in red with the

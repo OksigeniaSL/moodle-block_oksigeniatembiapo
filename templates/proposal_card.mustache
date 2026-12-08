@@ -17,6 +17,8 @@
 {{! Copied from Oksigenia Marandu by kit/proponer of hq: do not edit it here. }}
 {{!
     @template block_oksigeniatembiapo/proposal_card
+    @copyright  2026 Oksigenia SL <dev@oksigenia.cc>
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     One suggestion on the page of whoever receives them: its picture with the marks, what the person wrote, who, when
     and where, and its three ways out (done in a version, not and why, to Oksigenia), each saved by itself; or the seal
@@ -24,6 +26,7 @@
 
     Context variables required for this template:
     * id, kind (idea or fallo), text, who, when, where, url, extra, marked - The suggestion, and what its marks rounded.
+    * meta - Who, when and where, in a line.
     * image, portrait - Its picture, and whether it is taller than wide (a phone).
     * formurl, sesskey - Where the gestures are saved.
     * open - It waits: release (the version, written), donelabel, whyhint, remote (what went wrong with Oksigenia).
@@ -33,7 +36,8 @@
     {
         "id": 7, "kind": "fallo", "text": "Pulso «Guardar cambios» y no pasa nada.", "who": "Luis Medina",
         "when": "hoy a las 10:42", "where": "Oksigenia Meals, «Menú de la semana»", "url": "https://example.com/menu",
-        "extra": "Oksigenia Meals 0.116.2 · Chrome 131 en Windows", "marked": "Marcó «Guardar cambios»", "image": "", "portrait": false,
+        "meta": "Luis Medina, hoy a las 10:42, en Oksigenia Meals, «Menú de la semana».",
+        "extra": "Oksigenia Meals 0.116.2, Chrome 131 en Windows", "marked": "Marcó «Guardar cambios»", "image": "", "portrait": false,
         "formurl": "https://example.com/blocks/oksigeniatembiapo/proposals.php", "sesskey": "abc",
         "open": {"release": "0.116.2", "donelabel": "Arreglado, en la versión", "whyhint": "Se guarda al pulsar Intro.",
             "remote": ""},
@@ -51,7 +55,7 @@
     {{/image}}
     <div>
         <p class="sg-dice">{{text}}</p>
-        <p class="sg-meta">{{who}}<span class="sg-sep">·</span>{{when}}<span class="sg-sep">·</span>{{where}}{{#url}}<span class="sg-sep">·</span><a href="{{url}}">{{#str}} proposals:open, block_oksigeniatembiapo {{/str}}</a>{{/url}}</p>
+        <p class="sg-meta">{{meta}}{{#url}} <a href="{{url}}">{{#str}} proposals:open, block_oksigeniatembiapo {{/str}}</a>{{/url}}</p>
         {{#marked}}<p class="sg-meta sg-marco">{{marked}}</p>{{/marked}}
         {{#extra}}<p class="sg-meta">{{extra}}</p>{{/extra}}
     </div>

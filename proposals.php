@@ -33,9 +33,30 @@ use block_oksigeniatembiapo\local\proposals;
 
 require_login();
 $component = 'block_oksigeniatembiapo';
-if (!proposals::can_read((int)$USER->id)) {
-    throw new required_capability_exception(context_system::instance(), 'block/oksigeniatembiapo:proposals', 'nopermissions', '');
+$capability = 'block/oksigeniatembiapo:proposals';
+// What this person reads: all of it, or the scopes they look after (a centre of a site that several share, say).
+$scopes = proposals::scopes((int)$USER->id);
+// A scope with nothing yet is not among them: the tool links here with ?scope= for its people.
+$asked = proposals::clean_scope(optional_param('scope', '', PARAM_RAW));
+if ($scopes !== null && !$scopes && !proposals::can_read((int)$USER->id, $asked, $component)) {
+    throw new required_capability_exception(context_system::instance(), $capability, 'nopermissions', '');
 }
+[$only, $onlyparams] = proposals::scope_sql($scopes ?? null);
+// Of some suggestions or doubts, those this person reads.
+$readable = function (array $ids) use ($DB, $only, $onlyparams): array {
+    $ids = array_values(array_filter(array_map('intval', $ids)));
+    if (!$ids) {
+        return [];
+    }
+    [$in, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
+    return array_map('intval', array_keys($DB->get_records_select(
+        proposals::TABLE,
+        "id $in AND $only",
+        $params + $onlyparams,
+        'id ASC',
+        'id'
+    )));
+};
 $tab = optional_param('tab', 'new', PARAM_ALPHA);
 $tab = in_array($tab, ['new', 'doubts', 'away', 'done'], true) ? $tab : 'new';
 $baseurl = new moodle_url('/blocks/oksigeniatembiapo/proposals.php', $tab === 'new' ? [] : ['tab' => $tab]);
@@ -44,19 +65,32 @@ $baseurl = new moodle_url('/blocks/oksigeniatembiapo/proposals.php', $tab === 'n
 $action = optional_param('action', '', PARAM_ALPHA);
 if (in_array($action, ['answer', 'undoanswer', 'forwarddoubts', 'removenotes'], true) && confirm_sesskey()) {
     $ids = optional_param_array('ids', [], PARAM_INT);
+    if ($action === 'answer' || $action === 'forwarddoubts') {
+        $ids = $readable($ids);
+    }
     if ($action === 'answer') {
         // Only to whoever asked, pinned on the piece for everyone (the usual), or that and its help.
         $reach = optional_param('reach', 'pinned', PARAM_ALPHA);
-        $noteid = notes::answer($ids, optional_param('text', '', PARAM_TEXT), $reach !== 'only', $reach === 'help', (int)$USER->id);
-        redirect(new moodle_url('/blocks/oksigeniatembiapo/proposals.php', ['tab' => 'doubts', 'answered' => $noteid], 'sello'));
+        $text = optional_param('text', '', PARAM_TEXT);
+        $noteid = notes::answer($ids, $text, $reach !== 'only', $reach === 'help', (int)$USER->id);
+        $back = ['tab' => 'doubts', 'answered' => $noteid];
+        redirect(new moodle_url('/blocks/oksigeniatembiapo/proposals.php', $back, 'sello'));
     } else if ($action === 'undoanswer') {
-        notes::undo_answer(required_param('noteid', PARAM_INT));
+        $noteid = required_param('noteid', PARAM_INT);
+        $note = $DB->get_record(notes::TABLE, ['id' => $noteid]);
+        if ($note && proposals::can_read_row((int)$USER->id, $note)) {
+            notes::undo_answer($noteid);
+        }
     } else if ($action === 'forwarddoubts') {
         foreach ($ids as $id) {
             proposals::forward((int)$id, (int)$USER->id);
         }
     } else {
-        notes::remove($ids);
+        $mine = array_filter($ids, function ($id) use ($DB, $USER) {
+            $note = $DB->get_record(notes::TABLE, ['id' => (int)$id]);
+            return $note && proposals::can_read_row((int)$USER->id, $note);
+        });
+        notes::remove($mine);
     }
     redirect(new moodle_url('/blocks/oksigeniatembiapo/proposals.php', ['tab' => 'doubts']));
 }
@@ -65,6 +99,10 @@ if (in_array($action, ['answer', 'undoanswer', 'forwarddoubts', 'removenotes'], 
 if ($action !== '' && confirm_sesskey()) {
     $id = required_param('id', PARAM_INT);
     $ok = false;
+    if (!$readable([$id])) {
+        // Not of a scope of this person: nothing done, and nothing of it shown.
+        throw new required_capability_exception(context_system::instance(), $capability, 'nopermissions', '');
+    }
     if ($action === 'done') {
         $ok = proposals::close($id, 'done', '', optional_param('release', '', PARAM_TEXT), (int)$USER->id);
     } else if ($action === 'no') {
@@ -79,8 +117,9 @@ if ($action !== '' && confirm_sesskey()) {
         $record = $DB->get_record(proposals::TABLE, ['id' => $id], '*', MUST_EXIST);
         $PAGE->set_context(context_system::instance());
         header('Content-Type: application/json; charset=utf-8');
+        $html = $OUTPUT->render_from_template('block_oksigeniatembiapo/proposal_card', proposals::card($record, time()));
         echo json_encode(['ok' => $ok, 'late' => !$ok && $action === 'undo' ? get_string('proposals:late', $component) : '',
-            'html' => $OUTPUT->render_from_template('block_oksigeniatembiapo/proposal_card', proposals::card($record, time()))]);
+            'html' => $html]);
         die();
     }
     redirect(new moodle_url($baseurl, [], 'p' . $id));
@@ -95,23 +134,26 @@ $PAGE->set_heading(get_string('proposals:title', $component));
 $now = time();
 // The doubts have their own tab, together by piece; answered, they are notes, not closed suggestions.
 $counts = [
-    'new' => $DB->count_records_select(proposals::TABLE, "status = 'new' AND kind <> 'doubt'"),
-    'doubts' => $DB->count_records(proposals::TABLE, ['status' => 'new', 'kind' => 'doubt']),
-    'away' => $DB->count_records(proposals::TABLE, ['status' => 'away']),
-    'done' => $DB->count_records_select(proposals::TABLE, "status = 'done' AND kind <> 'doubt'"),
+    'new' => $DB->count_records_select(proposals::TABLE, "status = 'new' AND kind <> 'doubt' AND $only", $onlyparams),
+    'doubts' => $DB->count_records_select(proposals::TABLE, "status = 'new' AND kind = 'doubt' AND $only", $onlyparams),
+    'away' => $DB->count_records_select(proposals::TABLE, "status = 'away' AND $only", $onlyparams),
+    'done' => $DB->count_records_select(proposals::TABLE, "status = 'done' AND kind <> 'doubt' AND $only", $onlyparams),
 ];
-$placeless = notes::placeless($now);
+$placeless = notes::placeless($now, $scopes);
 $counts['doubts'] += count($placeless);
 $tabs = [];
 foreach (['new', 'doubts', 'away', 'done'] as $status) {
     $tabs[] = ['label' => get_string('proposals:tab:' . $status, $component), 'count' => $counts[$status],
-        'url' => (new moodle_url('/blocks/oksigeniatembiapo/proposals.php', $status === 'new' ? [] : ['tab' => $status]))->out(false),
+        'url' => (new moodle_url(
+            '/blocks/oksigeniatembiapo/proposals.php',
+            $status === 'new' ? [] : ['tab' => $status]
+        ))->out(false),
         'current' => $status === $tab];
 }
 $records = $tab === 'doubts' ? [] : $DB->get_records_select(
     proposals::TABLE,
-    'status = :status' . ($tab === 'away' ? '' : " AND kind <> 'doubt'"),
-    ['status' => $tab],
+    'status = :status' . ($tab === 'away' ? '' : " AND kind <> 'doubt'") . " AND $only",
+    ['status' => $tab] + $onlyparams,
     $tab === 'done' ? 'timedone DESC, id DESC' : 'timecreated DESC, id DESC',
     '*',
     0,
@@ -134,7 +176,8 @@ foreach (['issue' => 'fallo', 'idea' => 'idea'] as $kind => $class) {
 
 // The piece on this page too, and the script of the gestures.
 $PAGE->add_header_action(proposals::button($component, get_string('proposals:title', $component)));
-$PAGE->requires->js(new moodle_url('/blocks/oksigeniatembiapo/proposal/recibe.js', ['v' => get_config($component, 'version')]));
+$version = ['v' => get_config($component, 'version')];
+$PAGE->requires->js(new moodle_url('/blocks/oksigeniatembiapo/proposal/recibe.js', $version));
 echo $OUTPUT->header();
 $doubts = [];
 $lost = [];
@@ -146,20 +189,21 @@ if ($tab === 'doubts') {
     if ($seal) {
         $sealed = $seal + ['noteid' => $answered, 'sesskey' => sesskey(), 'formurl' => $baseurl->out(false)];
     }
-    foreach (notes::groups($now) as $group) {
+    foreach (notes::groups($now, $scopes) as $group) {
         $count = count($group['doubts']);
         $help = $group['help'];
         $askers = [];
         foreach ($group['doubts'] as $doubt) {
             $asker = core_user::get_user((int)$doubt->userid);
             if ($asker) {
-                $askers[(int)$doubt->userid] = (string)$asker->firstname;
+                $askers[(int)$doubt->userid] = proposals::call_name($asker);
             }
         }
         $doubts[] = [
             'first' => (int)$group['doubts'][0]->id,
             'label' => $group['label'],
-            'where' => proposals::tool_name($group['component']) . ($group['screen'] !== '' ? ', «' . $group['screen'] . '»' : ''),
+            'where' => proposals::tool_name($group['component'])
+                . ($group['screen'] !== '' ? ', «' . $group['screen'] . '»' : ''),
             'url' => $group['url'] !== '' ? (new moodle_url($group['url'], [], 'oks-pieza'))->out(false) : '',
             'many' => $count > 1 ? get_string('notes:asked:many', $component, $count) : get_string('notes:asked:one', $component),
             'questions' => array_map(function ($doubt) use ($now) {
